@@ -253,6 +253,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickerDone => 'Done';
 
   @override
+  String durationMinutes(int minutes) {
+    return '${minutes}m';
+  }
+
+  @override
+  String durationHoursMinutes(int hours, int minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
+  String get channelRunningName => 'Running timer';
+
+  @override
+  String get channelRunningDescription =>
+      'Ongoing countdown while a timer phase is running';
+
+  @override
+  String get channelPhaseEndName => 'Phase end';
+
+  @override
+  String get channelPhaseEndDescription => 'Alert when a timer phase finishes';
+
+  @override
   String notificationRunningTitle(String phase) {
     return '$phase running';
   }

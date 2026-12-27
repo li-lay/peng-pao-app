@@ -53,6 +53,24 @@ void main() {
     expect(loaded.themeMode, ThemeMode.dark);
   });
 
+  test('legacy payload without a language key loads en and keeps other fields', () async {
+    SharedPreferences.setMockInitialValues({
+      SettingsRepository.storageKey:
+          '{"themeMode":"light","notificationsPrompted":true,'
+          '"config":{"workMinutes":30,"shortBreakMinutes":7,'
+          '"longBreakMinutes":18,"sessionsBeforeLongBreak":3}}',
+    });
+    final repo = SettingsRepository(await SharedPreferences.getInstance());
+    final loaded = repo.load();
+    expect(loaded.language, AppLanguage.en);
+    expect(loaded.themeMode, ThemeMode.light);
+    expect(loaded.notificationsPrompted, isTrue);
+    expect(loaded.config.workMinutes, 30);
+    expect(loaded.config.shortBreakMinutes, 7);
+    expect(loaded.config.longBreakMinutes, 18);
+    expect(loaded.config.sessionsBeforeLongBreak, 3);
+  });
+
   test('corrupt stored JSON falls back to defaults', () async {
     SharedPreferences.setMockInitialValues({
       SettingsRepository.storageKey: '{not json',

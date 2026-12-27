@@ -112,6 +112,23 @@
   },
   "pickerCancel": "Cancel",
   "pickerDone": "Done",
+  "durationMinutes": "{minutes}m",
+  "@durationMinutes": {
+    "placeholders": {
+      "minutes": {"type": "int"}
+    }
+  },
+  "durationHoursMinutes": "{hours}h {minutes}m",
+  "@durationHoursMinutes": {
+    "placeholders": {
+      "hours": {"type": "int"},
+      "minutes": {"type": "int"}
+    }
+  },
+  "channelRunningName": "Running timer",
+  "channelRunningDescription": "Ongoing countdown while a timer phase is running",
+  "channelPhaseEndName": "Phase end",
+  "channelPhaseEndDescription": "Alert when a timer phase finishes",
   "notificationRunningTitle": "{phase} running",
   "@notificationRunningTitle": {
     "placeholders": {

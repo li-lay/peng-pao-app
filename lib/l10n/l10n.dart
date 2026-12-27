@@ -23,3 +23,15 @@ extension L10nPhase on AppLocalizations {
     SessionOutcome.skipped => outcomeSkipped,
   };
 }
+
+extension L10nDuration on AppLocalizations {
+  String focusDuration(Duration duration) {
+    final totalMinutes = duration.inMinutes.clamp(0, 1 << 30);
+    final hours = totalMinutes ~/ 60;
+    final minutes = totalMinutes % 60;
+    if (hours > 0) {
+      return durationHoursMinutes(hours, minutes);
+    }
+    return durationMinutes(minutes);
+  }
+}

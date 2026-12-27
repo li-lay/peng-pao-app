@@ -539,6 +539,42 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get pickerDone;
 
+  /// No description provided for @durationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m'**
+  String durationMinutes(int minutes);
+
+  /// No description provided for @durationHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h {minutes}m'**
+  String durationHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @channelRunningName.
+  ///
+  /// In en, this message translates to:
+  /// **'Running timer'**
+  String get channelRunningName;
+
+  /// No description provided for @channelRunningDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing countdown while a timer phase is running'**
+  String get channelRunningDescription;
+
+  /// No description provided for @channelPhaseEndName.
+  ///
+  /// In en, this message translates to:
+  /// **'Phase end'**
+  String get channelPhaseEndName;
+
+  /// No description provided for @channelPhaseEndDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert when a timer phase finishes'**
+  String get channelPhaseEndDescription;
+
   /// No description provided for @notificationRunningTitle.
   ///
   /// In en, this message translates to:

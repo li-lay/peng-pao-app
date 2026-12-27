@@ -254,6 +254,30 @@ class AppLocalizationsKm extends AppLocalizations {
   String get pickerDone => 'រួចរាល់';
 
   @override
+  String durationMinutes(int minutes) {
+    return '$minutes នាទី';
+  }
+
+  @override
+  String durationHoursMinutes(int hours, int minutes) {
+    return '$hours ម៉ោង $minutes នាទី';
+  }
+
+  @override
+  String get channelRunningName => 'កំណត់ម៉ោងកំពុងដំណើរការ';
+
+  @override
+  String get channelRunningDescription =>
+      'ការរាប់ថយក្រោយបន្តរហូតពេលដំណាក់កាលកំណត់ម៉ោងកំពុងដំណើរការ';
+
+  @override
+  String get channelPhaseEndName => 'ចុងបញ្ចប់ដំណាក់កាល';
+
+  @override
+  String get channelPhaseEndDescription =>
+      'ការជូនដំណឹងនៅពេលដំណាក់កាលកំណត់ម៉ោងបញ្ចប់';
+
+  @override
   String notificationRunningTitle(String phase) {
     return '$phase កំពុងដំណើរការ';
   }
