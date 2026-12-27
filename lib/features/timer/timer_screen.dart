@@ -29,6 +29,8 @@ class TimerScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
+              _Wordmark(),
+              const SizedBox(height: 8),
               if (awaySummary != null) ...[
                 _AwayBanner(completion: awaySummary),
                 const SizedBox(height: 12),
@@ -112,6 +114,36 @@ class TimerScreen extends ConsumerWidget {
       if (task.id == taskId) return task;
     }
     return null;
+  }
+}
+
+class _Wordmark extends StatelessWidget {
+  const _Wordmark();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            l10n.brandWordmark,
+            maxLines: 1,
+            style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          l10n.brandSubtitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.bodySmall,
+        ),
+      ],
+    );
   }
 }
 
