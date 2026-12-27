@@ -2,7 +2,7 @@
 
 What was checked, where, and what is still open. The split follows ADR 0008: the cloud box runs static checks, tests and the web build; LILAY builds and verifies on his Fedora machine and Android phone.
 
-Run date: 2026-12-27 (Asia/Phnom_Penh). Base commit: `648d969`.
+Run date: 2026-12-27 (Asia/Phnom_Penh). Base commit: `a372a95`.
 
 ## Environment
 
@@ -15,9 +15,9 @@ Run date: 2026-12-27 (Asia/Phnom_Penh). Base commit: `648d969`.
 | Command | Result |
 |---|---|
 | `flutter pub get` | exit 0 — `Got dependencies!` (4 packages report newer versions outside constraints; no action) |
-| `flutter analyze` | exit 0 — **No issues found!** (ran in 4.7s) |
-| `flutter test` | exit 0 — **70 tests, all passed** (9 test files) |
-| `flutter build web --release` | exit 0 — `✓ Built build/web` (216.7s, 44 MB) |
+| `flutter analyze` | exit 0 — **No issues found!** (ran in 6.0s) |
+| `flutter test` | exit 0 — **73 tests, all passed** (10 test files) |
+| `flutter build web --release` | exit 0 — `✓ Built build/web` (207.6s, 44 MB) |
 
 ### `flutter pub get`
 
@@ -37,28 +37,29 @@ Try `flutter pub outdated` for more information.
 
 ```text
 Analyzing peng-pao-feat-v11...
-No issues found! (ran in 4.7s)
+No issues found! (ran in 6.0s)
 ```
 
 ### `flutter test`
 
 ```text
-00:18 +70: All tests passed!
+00:20 +73: All tests passed!
 ```
 
-70 tests across:
+73 tests across:
 
+- `test/app_locale_test.dart` (1)
 - `test/core/db/session_repository_test.dart` (5)
 - `test/core/db/task_repository_test.dart` (2)
 - `test/core/settings/settings_repository_test.dart` (9)
 - `test/core/timer/active_session_store_test.dart` (5)
 - `test/core/timer/pomodoro_engine_test.dart` (20)
 - `test/features/settings/settings_screen_test.dart` (8)
-- `test/features/timer/timer_controller_test.dart` (14)
+- `test/features/timer/timer_controller_test.dart` (16)
 - `test/features/timer/timer_screen_test.dart` (3)
 - `test/l10n/l10n_test.dart` (4)
 
-These cover the timer engine (deadline math, pause/resume/reset, long-break cadence, clock jumping backwards, corrupt snapshot restore), the controller's overdue-completion paths (no duplicate alert), l10n notification text, auto-start after natural completions in both directions (off = idle, skip never auto-starts, user actions during completion awaits not clobbered), persistence and the settings/db repositories (including `language` and `autoStartNextPhase` round-trips and corrupt-value fallbacks), the l10n helpers in en/km, and widget tests for the Settings screen (language/theme segments, auto-start switch, wheel picker sheets with Cancel/Done and bounds, 320px at 1.5 text scale in en and km) and the Timer wordmark. They do not cover the Tasks/Stats screens, notification delivery or the Android manifests — that is what the manual checks below are for.
+These cover the timer engine (deadline math, pause/resume/reset, long-break cadence, clock jumping backwards, corrupt snapshot restore), the controller's overdue-completion paths (no duplicate alert), l10n notification text, per-phase notification ids across an auto-start chain (work end 1002, break end 1003), auto-start after natural completions in both directions (off = idle, skip and finishEarly never auto-start, user actions during completion awaits not clobbered), persistence and the settings/db repositories (including `language` and `autoStartNextPhase` round-trips and corrupt-value fallbacks), the l10n helpers in en/km, a runtime language switch on the real app (English → Khmer tab labels and the bilingual tab title), and widget tests for the Settings screen (language/theme segments, auto-start switch, wheel picker sheets with Cancel/Done and bounds, 320px at 1.5 text scale in en and km) and the Timer wordmark. They do not cover the Tasks/Stats screens, notification delivery or the Android manifests — that is what the manual checks below are for.
 
 ### `flutter build web --release`
 
@@ -67,7 +68,7 @@ Compiling lib/main.dart for the Web...
 Wasm dry run succeeded. Consider building and testing your application with the `--wasm` flag.
 Font asset "CupertinoIcons.ttf" was tree-shaken, reducing it from 257628 to 844 bytes (99.7% reduction).
 Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 3184 bytes (99.8% reduction).
-Compiling lib/main.dart for the Web...                            216.7s
+Compiling lib/main.dart for the Web...                            207.6s
 ✓ Built build/web
 ```
 
@@ -95,7 +96,7 @@ So the manual web pass described in `docs/demo.md` (phone frame on a dark page, 
 
 ### On the Android phone (behaviour)
 
-- [ ] **Permissions**: on first **Start**, the in-app **Enable notifications** rationale dialog appears with **Allow / Not now**; choosing Allow triggers the system `POST_NOTIFICATIONS` prompt. The app also declares `SCHEDULE_EXACT_ALARM` — confirm the exact-alarm prompt/flow appears and that allowing it does not crash; denying both still lets a session run without alerts.
+- [ ] **Permissions**: on first **Start**, the in-app **Enable notifications** rationale dialog appears with **Not now / Allow**; choosing Allow triggers the system `POST_NOTIFICATIONS` prompt. The app also declares `SCHEDULE_EXACT_ALARM` — confirm the exact-alarm prompt/flow appears and that allowing it does not crash; denying both still lets a session run without alerts.
 - [ ] **Chronometer notification**: start a focus session and press Home — the ongoing notification title reads `<Phase> running` (e.g. `Focus running`), body `Ends at HH:MM`, and counts down natively every second (chronometer countdown, ADR 0005); returning to the app shows the same remaining time.
 - [ ] **One alert per phase end**: let a 1-minute work phase finish with the app open, and again with the app in the background — exactly one end notification (and one chime) per phase end, no duplicates, and with **Auto-start next phase** off the next phase sits **idle**.
 - [ ] **Auto-start next phase**: turn the switch on in **Settings**. A natural work completion starts the short break running immediately; a natural break completion starts the next work phase running (both directions, long break included); exactly one session is recorded and no duplicate end alert/chime fires per phase. **Skip** and **Finish early** stay idle and never auto-start. Turn the switch off and confirm the v1 behaviour returns.
@@ -113,7 +114,7 @@ So the manual web pass described in `docs/demo.md` (phone frame on a dark page, 
 - [ ] **Chime** plays at phase end (and only if the tab is open/focused, since web has no scheduled notification); an in-tab notification fires if permission was granted.
 - [ ] **Refresh persistence**: start a session, reload the page — the running session is restored from the persisted deadline with the correct remaining time; reload after the deadline passes shows the away summary and records the session once.
 - [ ] **Clear history** works and survives a reload (drift on web via `drift_worker.dart.js`).
-- [ ] **Khmer on web**: switch **Language** to **ខ្មែរ** — CanvasKit does not use system fonts, so confirm every screen, the Settings wheel sheet (Cancel/Done) and the stats strings render Khmer glyphs from the bundled `NotoSansKhmer.ttf` with no tofu; the tab title reads `ប៉េងប៉ោះ · Peng Pao`; switch back to English.
+- [ ] **Khmer on web**: switch **Language** to **ខ្មែរ** — CanvasKit does not use system fonts, so confirm every screen, the Settings wheel sheet (Cancel/Done) and the stats strings render Khmer glyphs from the bundled `NotoSansKhmer.ttf` with no tofu; the tab title reads `ប៉េងប៉ោះ · Peng Pao` in both languages; switch back to English.
 - [ ] **Auto-start on web**: with **Auto-start next phase** on, a natural phase end chains into the next running phase with its own chime/notification; **Skip** / **Finish early** stay idle.
 - [ ] **Settings wheel sheets on web**: duration rows open the two-wheel hm picker, **Sessions before long break** opens the 2..8 wheel, Cancel/Done behave as on Android, layout holds at phone width.
 - [ ] Phone frame on a dark page, four tabs (Timer / Tasks / Stats / Settings), arc animation and the System/Light/Dark theme segments all behave as in `docs/demo.md`.

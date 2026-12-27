@@ -19,10 +19,13 @@ LILAY asked for an app icon (I draw it) and the Khmer title/wordmark ប៉េ�
   (`Peng Pao`) + `values-km/strings.xml` (`ប៉េងប៉ោះ`), manifest uses
   `@string/app_name`.
 - Web: `<title>` and manifest name become `ប៉េងប៉ោះ · Peng Pao` / `ប៉េងប៉ោះ`.
+  The static `web/index.html` title covers the tab before the first frame;
+  after that `MaterialApp.onGenerateTitle` sets the same string from the brand
+  key `appTitleFull` = `ប៉េងប៉ោះ · Peng Pao`, which is identical in both locales.
 - In-app wordmark: the timer screen header shows `ប៉េងប៉ោះ` (large) with a small
   `Peng Pao` line under it.
 
 ## Consequences
 - Icon files are generated artifacts but committed (the script is the source).
-- The Khmer wordmark is brand text, not a translated string — it is the same in
-  both locales.
+- The Khmer wordmark and the tab-title brand string `ប៉េងប៉ោះ · Peng Pao` are
+  brand text, not translated strings — they are the same in both locales.

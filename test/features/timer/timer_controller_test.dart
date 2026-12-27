@@ -19,6 +19,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _RecordingNotifications implements NotificationService {
   final List<String> calls = [];
+  final List<int> scheduledIds = [];
+  final List<int> shownIds = [];
   String? runningTitle;
   String? runningBody;
   String? scheduledTitle;
@@ -50,21 +52,25 @@ class _RecordingNotifications implements NotificationService {
 
   @override
   Future<void> schedulePhaseEnd({
+    required PomodoroPhase phase,
     required DateTime at,
     required String title,
     required String body,
   }) async {
     calls.add('schedulePhaseEnd');
+    scheduledIds.add(NotificationIds.phaseEndFor(phase));
     scheduledTitle = title;
     scheduledBody = body;
   }
 
   @override
   Future<void> showPhaseEnd({
+    required PomodoroPhase phase,
     required String title,
     required String body,
   }) async {
     calls.add('showPhaseEnd');
+    shownIds.add(NotificationIds.phaseEndFor(phase));
     phaseEndTitle = title;
     phaseEndBody = body;
   }
@@ -239,6 +245,9 @@ void main() {
     expect(calls, contains('cancelPhaseEnd'));
     expect(calls, contains('showPhaseEnd'));
     expect(calls.indexOf('cancelPhaseEnd'), lessThan(calls.indexOf('showPhaseEnd')));
+    expect(h.notifications.shownIds, [
+      NotificationIds.phaseEndFor(PomodoroPhase.work),
+    ]);
     expect(h.chime.playCount, 1);
     final rows = await h.db.select(h.db.sessions).get();
     expect(rows.single.outcome, SessionOutcome.skipped);
@@ -356,6 +365,68 @@ void main() {
     expect(h.notifications.calls, isNot(contains('showRunning')));
     expect(h.store.load()!.status, TimerStatus.idle);
   });
+
+  test('auto-start on: finishEarly stays idle and never auto-starts', () async {
+    final h = await harness(
+      snapshot: _runningSnapshot(untilDeadline: const Duration(minutes: 20)),
+      initialPrefs: const {
+        SettingsRepository.storageKey: '{"autoStartNextPhase":true}',
+      },
+    );
+    final controller = h.container.read(timerControllerProvider.notifier);
+    await controller.finishEarly();
+
+    final state = h.container.read(timerControllerProvider);
+    expect(state.status, TimerStatus.idle);
+    expect(state.phase, PomodoroPhase.shortBreak);
+    expect(state.completedWorkSessions, 1);
+    final rows = await h.db.select(h.db.sessions).get();
+    expect(rows, hasLength(1));
+    expect(rows.single.outcome, SessionOutcome.completedEarly);
+    expect(rows.single.phase, PomodoroPhase.work);
+    expect(h.notifications.calls, isNot(contains('showRunning')));
+    expect(h.notifications.shownIds, [
+      NotificationIds.phaseEndFor(PomodoroPhase.work),
+    ]);
+    expect(h.store.load()!.status, TimerStatus.idle);
+  });
+
+  test(
+    'auto-start chain schedules work-end and break-end alerts under distinct ids',
+    () async {
+      final h = await harness(
+        snapshot: _runningSnapshot(untilDeadline: const Duration(minutes: -5)),
+        initialPrefs: const {
+          SettingsRepository.storageKey: '{"autoStartNextPhase":true}',
+        },
+      );
+      final controller = h.container.read(timerControllerProvider.notifier);
+      // While the overdue work phase is still active, persisting it schedules
+      // the work-end alert (1002).
+      await controller.resume();
+      expect(h.notifications.scheduledIds, [
+        NotificationIds.phaseEndFor(PomodoroPhase.work),
+      ]);
+      // Completing the work phase naturally auto-starts the break, which
+      // schedules the break-end alert (1003) without replacing 1002's id.
+      await controller.pause();
+
+      final state = h.container.read(timerControllerProvider);
+      expect(state.status, TimerStatus.running);
+      expect(state.phase, PomodoroPhase.shortBreak);
+      expect(h.notifications.scheduledIds, [
+        NotificationIds.phaseEndFor(PomodoroPhase.work),
+        NotificationIds.phaseEndFor(PomodoroPhase.shortBreak),
+      ]);
+      expect(
+        NotificationIds.phaseEndFor(PomodoroPhase.work),
+        isNot(NotificationIds.phaseEndFor(PomodoroPhase.shortBreak)),
+      );
+      expect(NotificationIds.phaseEndFor(PomodoroPhase.work), 1002);
+      expect(NotificationIds.phaseEndFor(PomodoroPhase.shortBreak), 1003);
+      expect(NotificationIds.phaseEndFor(PomodoroPhase.longBreak), 1003);
+    },
+  );
 
   test(
     'auto-start on: natural break completion starts the next work phase',

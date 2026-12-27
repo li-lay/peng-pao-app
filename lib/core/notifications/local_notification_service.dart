@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:peng_pao_app/core/notifications/notification_service.dart';
 import 'package:peng_pao_app/core/settings/app_settings.dart';
+import 'package:peng_pao_app/core/timer/pomodoro_phase.dart';
 import 'package:peng_pao_app/l10n/generated/app_localizations.dart';
 import 'package:peng_pao_app/l10n/l10n.dart';
 import 'package:timezone/data/latest.dart' as tz;
@@ -139,6 +140,7 @@ class LocalNotificationService implements NotificationService {
 
   @override
   Future<void> schedulePhaseEnd({
+    required PomodoroPhase phase,
     required DateTime at,
     required String title,
     required String body,
@@ -146,7 +148,7 @@ class LocalNotificationService implements NotificationService {
     if (kIsWeb) return;
     try {
       await _plugin.zonedSchedule(
-        id: NotificationIds.phaseEnd,
+        id: NotificationIds.phaseEndFor(phase),
         title: title,
         body: body,
         scheduledDate: tz.TZDateTime.from(at, tz.local),
@@ -160,12 +162,13 @@ class LocalNotificationService implements NotificationService {
 
   @override
   Future<void> showPhaseEnd({
+    required PomodoroPhase phase,
     required String title,
     required String body,
   }) async {
     try {
       await _plugin.show(
-        id: NotificationIds.phaseEnd,
+        id: NotificationIds.phaseEndFor(phase),
         title: title,
         body: body,
         notificationDetails: NotificationDetails(
@@ -180,10 +183,12 @@ class LocalNotificationService implements NotificationService {
 
   @override
   Future<void> cancelPhaseEnd() async {
-    try {
-      await _plugin.cancel(id: NotificationIds.phaseEnd);
-    } on Object {
-      // Ignore: best-effort cleanup.
+    for (final id in NotificationIds.phaseEndIds) {
+      try {
+        await _plugin.cancel(id: id);
+      } on Object {
+        // Ignore: best-effort cleanup of whichever alert is pending.
+      }
     }
   }
 

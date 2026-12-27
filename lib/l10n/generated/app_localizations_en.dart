@@ -13,6 +13,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Peng Pao';
 
   @override
+  String get appTitleFull => 'ប៉េងប៉ោះ · Peng Pao';
+
+  @override
   String get brandWordmark => 'ប៉េងប៉ោះ';
 
   @override

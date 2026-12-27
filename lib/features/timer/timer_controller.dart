@@ -223,6 +223,7 @@ class TimerController extends Notifier<TimerState> {
       () => ref
           .read(notificationServiceProvider)
           .schedulePhaseEnd(
+            phase: current.phase,
             at: deadline,
             title: _phaseEndTitle(l10n, current.phase),
             body: _nextPhaseHint(l10n, nextPhase),
@@ -333,6 +334,7 @@ class TimerController extends Notifier<TimerState> {
             () => ref
                 .read(notificationServiceProvider)
                 .showPhaseEnd(
+                  phase: completion.phase,
                   title: _phaseEndTitle(l10n, completion.phase),
                   body: _nextPhaseHint(l10n, nextPhase),
                 ),

@@ -101,6 +101,12 @@ abstract class AppLocalizations {
   /// **'Peng Pao'**
   String get appTitle;
 
+  /// No description provided for @appTitleFull.
+  ///
+  /// In en, this message translates to:
+  /// **'ប៉េងប៉ោះ · Peng Pao'**
+  String get appTitleFull;
+
   /// No description provided for @brandWordmark.
   ///
   /// In en, this message translates to:

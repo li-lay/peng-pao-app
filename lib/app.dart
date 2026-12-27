@@ -14,7 +14,7 @@ class PengPaoApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     return MaterialApp(
-      onGenerateTitle: (context) => context.l10n.appTitle,
+      onGenerateTitle: (context) => context.l10n.appTitleFull,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: settings.themeMode,
