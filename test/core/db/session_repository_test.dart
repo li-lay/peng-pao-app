@@ -57,6 +57,41 @@ void main() {
     expect(await db.select(db.sessions).get(), isEmpty);
   });
 
+  test('record drops a task id that no longer exists', () async {
+    await repo.record(
+      _c(
+        PomodoroPhase.work,
+        DateTime(2026, 3, 10, 9, 25),
+        const Duration(minutes: 25),
+        SessionOutcome.completed,
+      ),
+      taskId: 999,
+    );
+    final rows = await db.select(db.sessions).get();
+    expect(rows, hasLength(1));
+    expect(rows.single.taskId, isNull);
+  });
+
+  test('record keeps an existing task id', () async {
+    final taskId = await db.into(db.tasks).insert(
+      TasksCompanion.insert(
+        title: 'Write tests',
+        createdAt: DateTime(2026, 3, 10, 8),
+      ),
+    );
+    await repo.record(
+      _c(
+        PomodoroPhase.work,
+        DateTime(2026, 3, 10, 9, 25),
+        const Duration(minutes: 25),
+        SessionOutcome.completed,
+      ),
+      taskId: taskId,
+    );
+    final rows = await db.select(db.sessions).get();
+    expect(rows.single.taskId, taskId);
+  });
+
   test('watchRecent returns newest first and respects the limit', () async {
     for (var i = 0; i < 3; i++) {
       await repo.record(_c(PomodoroPhase.work, DateTime(2026, 3, 10, 9 + i), const Duration(minutes: 25), SessionOutcome.completed));

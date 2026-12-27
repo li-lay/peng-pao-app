@@ -9,7 +9,8 @@ class SessionRepository {
 
   final AppDatabase _db;
 
-  Future<int> record(PhaseCompletion completion, {int? taskId}) {
+  Future<int> record(PhaseCompletion completion, {int? taskId}) async {
+    final validTaskId = await _resolveTaskId(taskId);
     return _db.into(_db.sessions).insert(
       SessionsCompanion.insert(
         startedAt: completion.startedAt,
@@ -18,9 +19,19 @@ class SessionRepository {
         plannedSeconds: completion.planned.inSeconds,
         actualSeconds: completion.actual.inSeconds,
         outcome: completion.outcome,
-        taskId: Value(taskId),
+        taskId: Value(validTaskId),
       ),
     );
+  }
+
+  /// Drops a task reference that no longer exists so a deleted task can never
+  /// trip the foreign-key constraint or fail a completed session insert.
+  Future<int?> _resolveTaskId(int? taskId) async {
+    if (taskId == null) return null;
+    final task = await (_db.select(_db.tasks)
+          ..where((t) => t.id.equals(taskId)))
+        .getSingleOrNull();
+    return task == null ? null : taskId;
   }
 
   Stream<List<Session>> watchRecent({int limit = 50}) {

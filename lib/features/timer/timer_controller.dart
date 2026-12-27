@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:peng_pao_app/core/providers.dart';
 import 'package:peng_pao_app/core/timer/phase_completion.dart';
@@ -45,6 +46,7 @@ class TimerController extends Notifier<TimerState> {
   late PomodoroEngine _engine;
   Timer? _ticker;
   PhaseConfig? _pendingConfig;
+  int _generation = 0;
 
   @override
   TimerState build() {
@@ -72,6 +74,7 @@ class TimerController extends Notifier<TimerState> {
   }
 
   Future<void> start() async {
+    _generation++;
     final tick = _engine.start();
     state = tick.state;
     if (state.status != TimerStatus.running) return;
@@ -82,14 +85,14 @@ class TimerController extends Notifier<TimerState> {
   }
 
   Future<void> pause() async {
+    _generation++;
+    if (await _completeIfOverdue()) return;
     final tick = _engine.pause();
     state = tick.state;
     if (state.status != TimerStatus.paused) return;
     _stopTicker();
     final current = state;
-    await _safely(
-      () => ref.read(activeSessionStoreProvider).save(current),
-    );
+    await _saveState(current);
     await _safely(
       () => ref.read(notificationServiceProvider).clearRunning(),
     );
@@ -99,6 +102,7 @@ class TimerController extends Notifier<TimerState> {
   }
 
   Future<void> resume() async {
+    _generation++;
     final tick = _engine.resume();
     state = tick.state;
     if (state.status != TimerStatus.running) return;
@@ -109,13 +113,12 @@ class TimerController extends Notifier<TimerState> {
   }
 
   Future<void> reset() async {
+    _generation++;
     final tick = _engine.reset();
     state = tick.state;
     _stopTicker();
     _applyPendingConfigIfIdle();
-    await _safely(
-      () => ref.read(activeSessionStoreProvider).clear(),
-    );
+    await _saveState(state);
     await _safely(
       () => ref.read(notificationServiceProvider).clearRunning(),
     );
@@ -125,6 +128,8 @@ class TimerController extends Notifier<TimerState> {
   }
 
   Future<void> skip() async {
+    _generation++;
+    if (await _completeIfOverdue()) return;
     final wasIdle = state.status == TimerStatus.idle;
     final tick = _engine.skip();
     state = tick.state;
@@ -132,26 +137,55 @@ class TimerController extends Notifier<TimerState> {
     final completion = tick.completion;
     if (wasIdle || completion == null) {
       _applyPendingConfigIfIdle();
+      await _saveState(state);
       return;
     }
-    _applyPendingConfigIfIdle();
-    await _safely(
-      () => ref.read(notificationServiceProvider).clearRunning(),
-    );
-    await _handleCompletion(completion);
+    await _runCompletion(completion, natural: false);
   }
 
   Future<void> finishEarly() async {
+    _generation++;
+    if (await _completeIfOverdue()) return;
     final tick = _engine.finishEarly();
     state = tick.state;
     final completion = tick.completion;
     if (completion == null) return;
+    await _runCompletion(completion, natural: false);
+  }
+
+  /// If a running phase is already past its deadline, complete it naturally
+  /// instead of mutating the overdue running state.
+  Future<bool> _completeIfOverdue() async {
+    final current = _engine.state;
+    if (current.status != TimerStatus.running) return false;
+    final deadline = current.deadlineAt;
+    if (deadline == null || DateTime.now().isBefore(deadline)) return false;
+    final tick = _engine.tick();
+    state = tick.state;
+    final completion = tick.completion;
+    if (completion == null) return false;
+    _generation++;
+    await _runCompletion(completion, natural: true);
+    return true;
+  }
+
+  Future<void> _runCompletion(
+    PhaseCompletion completion, {
+    required bool natural,
+  }) async {
     _stopTicker();
     _applyPendingConfigIfIdle();
+    final completedIdle = state;
+    final generation = _generation;
     await _safely(
       () => ref.read(notificationServiceProvider).clearRunning(),
     );
-    await _handleCompletion(completion);
+    await _handleCompletion(
+      completion,
+      natural: natural,
+      completedIdle: completedIdle,
+      generation: generation,
+    );
   }
 
   Future<void> _persistRunning() async {
@@ -159,9 +193,7 @@ class TimerController extends Notifier<TimerState> {
     final deadline = current.deadlineAt;
     if (current.status != TimerStatus.running || deadline == null) return;
 
-    await _safely(
-      () => ref.read(activeSessionStoreProvider).save(current),
-    );
+    await _saveState(current);
     if (state.status != TimerStatus.running || state.deadlineAt != deadline) {
       await _persistCurrent();
       return;
@@ -201,15 +233,12 @@ class TimerController extends Notifier<TimerState> {
   }
 
   Future<void> _persistCurrent() async {
-    final current = state;
-    if (current.status == TimerStatus.idle) {
-      await _safely(
-        () => ref.read(activeSessionStoreProvider).clear(),
-      );
-      return;
-    }
+    await _saveState(state);
+  }
+
+  Future<void> _saveState(TimerState snapshot) async {
     await _safely(
-      () => ref.read(activeSessionStoreProvider).save(current),
+      () => ref.read(activeSessionStoreProvider).save(snapshot),
     );
   }
 
@@ -217,6 +246,8 @@ class TimerController extends Notifier<TimerState> {
     if (state.status == TimerStatus.idle) {
       _pendingConfig = null;
       _replaceEngine(next);
+      final replaced = state;
+      unawaited(_saveState(replaced));
     } else {
       _pendingConfig = next;
     }
@@ -258,40 +289,65 @@ class TimerController extends Notifier<TimerState> {
     state = tick.state;
     final completion = tick.completion;
     if (completion == null) return;
-    _stopTicker();
-    _applyPendingConfigIfIdle();
-    await _safely(
-      () => ref.read(notificationServiceProvider).clearRunning(),
-    );
-    await _handleCompletion(completion);
+    _generation++;
+    await _runCompletion(completion, natural: true);
   }
 
-  Future<void> _handleCompletion(PhaseCompletion completion) async {
+  Future<void> _handleCompletion(
+    PhaseCompletion completion, {
+    required bool natural,
+    required TimerState completedIdle,
+    required int generation,
+  }) async {
     final taskId = ref.read(currentTaskIdProvider);
     final sessionRepository = ref.read(sessionRepositoryProvider);
-    await sessionRepository.record(completion, taskId: taskId);
-    await _safely(
-      () => ref.read(activeSessionStoreProvider).clear(),
-    );
+    final nextPhase = completedIdle.phase;
+
+    try {
+      await sessionRepository.record(completion, taskId: taskId);
+    } on Object {
+      // A failed insert must not skip snapshot, notification or summary cleanup.
+    }
+
+    if (_isCompletionCurrent(generation, completedIdle)) {
+      await _saveState(completedIdle);
+    }
 
     if (DateTime.now().difference(completion.endedAt) >
         const Duration(minutes: 1)) {
       ref.read(awaySummaryProvider.notifier).show(completion);
     }
 
-    await _safely(
-      () => ref.read(chimePlayerProvider).play(),
-    );
-    await _safely(
-      () => ref.read(notificationServiceProvider).cancelPhaseEnd(),
-    );
-    await _safely(
-      () => ref.read(notificationServiceProvider).showPhaseEnd(
-        title: _phaseEndTitle(completion.phase),
-        body: _nextPhaseHint(_engine.state.phase),
-      ),
-    );
+    // A natural Android completion is already announced by the scheduled exact
+    // alarm, so do not alert again. Web cannot schedule, and early completions
+    // cancel the pending alarm before alerting locally.
+    if (!natural || kIsWeb) {
+      if (_isCompletionCurrent(generation, completedIdle)) {
+        await _safely(
+          () => ref.read(notificationServiceProvider).cancelPhaseEnd(),
+        );
+        if (_isCompletionCurrent(generation, completedIdle)) {
+          await _safely(
+            () => ref.read(notificationServiceProvider).showPhaseEnd(
+              title: _phaseEndTitle(completion.phase),
+              body: _nextPhaseHint(nextPhase),
+            ),
+          );
+        }
+      }
+      await _safely(
+        () => ref.read(chimePlayerProvider).play(),
+      );
+    }
     ref.read(sessionsRevisionProvider.notifier).bump();
+  }
+
+  bool _isCompletionCurrent(int generation, TimerState completedIdle) {
+    return _generation == generation &&
+        state.status == TimerStatus.idle &&
+        state.phase == completedIdle.phase &&
+        state.phaseLength == completedIdle.phaseLength &&
+        state.completedWorkSessions == completedIdle.completedWorkSessions;
   }
 
   Future<void> _safely(Future<void> Function() action) async {

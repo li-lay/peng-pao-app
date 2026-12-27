@@ -50,7 +50,13 @@ class PomodoroEngine {
     required TimerState snapshot,
   }) : _config = config,
        _now = now,
-       _state = snapshot;
+       _state = snapshot.status == TimerStatus.idle
+           ? TimerState.idle(
+               phase: snapshot.phase,
+               phaseLength: config.lengthOf(snapshot.phase),
+               completedWorkSessions: snapshot.completedWorkSessions,
+             )
+           : snapshot;
 
   final PhaseConfig _config;
   final DateTime Function() _now;

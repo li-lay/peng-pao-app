@@ -32,17 +32,22 @@ void main() {
     expect(back.deadlineAt, t0.add(const Duration(minutes: 25)));
   });
 
-  test('saving an idle state clears the slot', () async {
+  test('saving an idle state round-trips phase, counter and phase length', () async {
     SharedPreferences.setMockInitialValues({});
     final s = await store();
     await s.save(
       const TimerState.idle(
-        phase: PomodoroPhase.work,
-        phaseLength: Duration(minutes: 25),
-        completedWorkSessions: 0,
+        phase: PomodoroPhase.shortBreak,
+        phaseLength: Duration(minutes: 5),
+        completedWorkSessions: 3,
       ),
     );
-    expect(s.load(), isNull);
+    final back = s.load();
+    expect(back, isNotNull);
+    expect(back!.status, TimerStatus.idle);
+    expect(back.phase, PomodoroPhase.shortBreak);
+    expect(back.completedWorkSessions, 3);
+    expect(back.phaseLength, const Duration(minutes: 5));
   });
 
   test('corrupt snapshot loads as null', () async {
@@ -60,6 +65,22 @@ void main() {
       phaseLength: _phaseLength,
       completedWorkSessions: 1,
     ).copyWith(status: TimerStatus.running, startedAt: t0);
+    await s.save(broken);
+    expect(s.load(), isNull);
+  });
+
+  test('paused snapshot with zero remaining loads as null', () async {
+    SharedPreferences.setMockInitialValues({});
+    final s = await store();
+    final broken = const TimerState.idle(
+      phase: PomodoroPhase.work,
+      phaseLength: _phaseLength,
+      completedWorkSessions: 1,
+    ).copyWith(
+      status: TimerStatus.paused,
+      startedAt: t0,
+      remaining: Duration.zero,
+    );
     await s.save(broken);
     expect(s.load(), isNull);
   });

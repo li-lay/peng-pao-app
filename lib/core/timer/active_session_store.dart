@@ -22,18 +22,17 @@ class ActiveSessionStore {
     } on Object {
       return null;
     }
-    if (state.status == TimerStatus.idle) return null;
     if (state.status == TimerStatus.running && state.deadlineAt == null) {
+      return null;
+    }
+    if (state.status == TimerStatus.paused &&
+        state.remaining <= Duration.zero) {
       return null;
     }
     return state;
   }
 
   Future<void> save(TimerState state) async {
-    if (state.status == TimerStatus.idle) {
-      await clear();
-      return;
-    }
     await _prefs.setString(storageKey, jsonEncode(state.toJson()));
   }
 

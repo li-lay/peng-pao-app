@@ -183,6 +183,25 @@ void main() {
     expect(idle.state.remaining, const Duration(minutes: 25));
   });
 
+  test('a restored idle snapshot rebuilds its phase length from the config', () {
+    final config = PhaseConfig.defaults.copyWith(workMinutes: 50);
+    final snapshot = const TimerState.idle(
+      phase: PomodoroPhase.work,
+      phaseLength: Duration(minutes: 25),
+      completedWorkSessions: 2,
+    );
+    final restored = PomodoroEngine.restored(
+      config: config,
+      now: clock.call,
+      snapshot: snapshot,
+    );
+    expect(restored.state.phaseLength, const Duration(minutes: 50));
+    expect(restored.state.remaining, const Duration(minutes: 50));
+    expect(restored.state.completedWorkSessions, 2);
+    final tick = restored.start();
+    expect(tick.state.deadlineAt, t0.add(const Duration(minutes: 50)));
+  });
+
   test('a restored snapshot with a future deadline resumes running', () {
     final snapshot = const TimerState.idle(
       phase: PomodoroPhase.work,
