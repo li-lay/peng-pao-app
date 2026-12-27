@@ -24,7 +24,11 @@ class SettingsController extends Notifier<AppSettings> {
     return _update(state.copyWith(notificationsPrompted: true));
   }
 
-  Future<void> resetToDefaults() => _update(AppSettings.defaults);
+  Future<void> resetToDefaults() => _update(
+    AppSettings.defaults.copyWith(
+      notificationsPrompted: state.notificationsPrompted,
+    ),
+  );
 
   Future<void> _update(AppSettings next) async {
     state = next;

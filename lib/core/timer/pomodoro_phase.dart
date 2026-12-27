@@ -10,4 +10,12 @@ extension PomodoroPhaseLabel on PomodoroPhase {
 
 enum SessionOutcome { completed, completedEarly, skipped }
 
+extension SessionOutcomeLabel on SessionOutcome {
+  String get label => switch (this) {
+    SessionOutcome.completed => 'Completed',
+    SessionOutcome.completedEarly => 'Completed early',
+    SessionOutcome.skipped => 'Skipped',
+  };
+}
+
 enum TimerStatus { idle, running, paused }
