@@ -25,3 +25,8 @@ wakeups.
   notification (title + "Break time" / "Back to work"), with sound + vibration.
 - **Web has no equivalent**: browsers cannot schedule a notification for a closed
   tab. Web alert is at-most in-tab (R1.6, F3).
+- **Revised 2026-12-27 (defaults accepted):** permission is requested from the
+  rationale dialog shown on first session start, denial degrades silently (the app
+  never blocks on it). On web the running notification is a no-op; only
+  `showPhaseEnd` runs there, from the user gesture that started the session.
+  A bundled chime plays in-app at phase end on both platforms.
