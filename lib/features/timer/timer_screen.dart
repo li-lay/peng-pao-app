@@ -264,8 +264,9 @@ class _Controls extends ConsumerWidget {
           ],
         ),
       );
+      if (allow == null) return;
       if (!context.mounted) return;
-      if (allow == true) {
+      if (allow) {
         await ref.read(notificationServiceProvider).ensurePermissions();
       }
       await ref.read(settingsProvider.notifier).markNotificationsPrompted();

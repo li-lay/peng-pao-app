@@ -75,6 +75,9 @@ class StatsScreen extends ConsumerWidget {
   }
 }
 
+String _sessionsLabel(int count) =>
+    '$count ${count == 1 ? 'session' : 'sessions'}';
+
 class _SummaryCards extends StatelessWidget {
   const _SummaryCards({required this.summary});
 
@@ -86,13 +89,13 @@ class _SummaryCards extends StatelessWidget {
       _SummaryCard(
         title: 'Today',
         value:
-            '${summary.todayCompleted} sessions · '
+            '${_sessionsLabel(summary.todayCompleted)} · '
             '${formatFocus(summary.todayFocus)}',
       ),
       _SummaryCard(
         title: 'Last 7 days',
         value:
-            '${summary.weekCompleted} sessions · '
+            '${_sessionsLabel(summary.weekCompleted)} · '
             '${formatFocus(summary.weekFocus)}',
       ),
     ];
@@ -194,7 +197,7 @@ class _WeekChart extends StatelessWidget {
                 getTooltipColor: (group) => colorScheme.inverseSurface,
                 getTooltipItem: (group, groupIndex, rod, rodIndex) =>
                     BarTooltipItem(
-                      '${days[group.x].completedSessions} sessions',
+                      _sessionsLabel(days[group.x].completedSessions),
                       TextStyle(color: colorScheme.onInverseSurface),
                     ),
               ),
@@ -269,7 +272,7 @@ class _SessionRow extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       title: Text(
         '${session.phase.label} · ${formatFocus(actual)} · '
-        '${session.outcome.name}',
+        '${session.outcome.label}',
       ),
       subtitle: Text(dateFormat.format(session.endedAt)),
     );
