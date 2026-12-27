@@ -52,13 +52,16 @@ class TimerScreen extends ConsumerWidget {
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
-                                      formatClock(state.remaining),
-                                      style: const TextStyle(
-                                        fontSize: 64,
-                                        fontFeatures: [
-                                          FontFeature.tabularFigures(),
-                                        ],
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        formatClock(state.remaining),
+                                        style: const TextStyle(
+                                          fontSize: 64,
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(height: 4),
@@ -202,6 +205,7 @@ class _Controls extends ConsumerWidget {
               button: true,
               excludeSemantics: true,
               label: semanticsLabel,
+              onTap: () => _onPrimaryPressed(context, ref),
               child: FilledButton(
                 onPressed: () => _onPrimaryPressed(context, ref),
                 child: Text(label),
