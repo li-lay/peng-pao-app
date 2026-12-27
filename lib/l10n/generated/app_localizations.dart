@@ -515,18 +515,6 @@ abstract class AppLocalizations {
   /// **'{count} sessions'**
   String sessionsValue(int count);
 
-  /// No description provided for @settingsDecreaseTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Decrease {label}'**
-  String settingsDecreaseTooltip(String label);
-
-  /// No description provided for @settingsIncreaseTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Increase {label}'**
-  String settingsIncreaseTooltip(String label);
-
   /// No description provided for @pickerCancel.
   ///
   /// In en, this message translates to:

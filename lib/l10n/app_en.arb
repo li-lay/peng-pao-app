@@ -98,18 +98,6 @@
       "count": {"type": "int"}
     }
   },
-  "settingsDecreaseTooltip": "Decrease {label}",
-  "@settingsDecreaseTooltip": {
-    "placeholders": {
-      "label": {"type": "String"}
-    }
-  },
-  "settingsIncreaseTooltip": "Increase {label}",
-  "@settingsIncreaseTooltip": {
-    "placeholders": {
-      "label": {"type": "String"}
-    }
-  },
   "pickerCancel": "Cancel",
   "pickerDone": "Done",
   "durationMinutes": "{minutes}m",

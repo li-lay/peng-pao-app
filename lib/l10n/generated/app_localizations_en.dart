@@ -237,16 +237,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String settingsDecreaseTooltip(String label) {
-    return 'Decrease $label';
-  }
-
-  @override
-  String settingsIncreaseTooltip(String label) {
-    return 'Increase $label';
-  }
-
-  @override
   String get pickerCancel => 'Cancel';
 
   @override

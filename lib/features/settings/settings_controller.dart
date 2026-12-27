@@ -33,8 +33,9 @@ class SettingsController extends Notifier<AppSettings> {
   }
 
   Future<void> resetToDefaults() => _update(
-    AppSettings.defaults.copyWith(
-      notificationsPrompted: state.notificationsPrompted,
+    state.copyWith(
+      config: PhaseConfig.defaults,
+      themeMode: ThemeMode.system,
     ),
   );
 

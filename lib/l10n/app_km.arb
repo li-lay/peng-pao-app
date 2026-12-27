@@ -70,8 +70,6 @@
   "settingsAutoStart": "ចាប់ផ្តើមដំណាក់កាលបន្ទាប់ដោយស្វ័យប្រវត្តិ",
   "minutesValue": "{minutes} នាទី",
   "sessionsValue": "{count} វគ្គ",
-  "settingsDecreaseTooltip": "បន្ថយ {label}",
-  "settingsIncreaseTooltip": "បង្កើន {label}",
   "pickerCancel": "បោះបង់",
   "pickerDone": "រួចរាល់",
   "durationMinutes": "{minutes} នាទី",

@@ -238,16 +238,6 @@ class AppLocalizationsKm extends AppLocalizations {
   }
 
   @override
-  String settingsDecreaseTooltip(String label) {
-    return 'បន្ថយ $label';
-  }
-
-  @override
-  String settingsIncreaseTooltip(String label) {
-    return 'បង្កើន $label';
-  }
-
-  @override
   String get pickerCancel => 'បោះបង់';
 
   @override
