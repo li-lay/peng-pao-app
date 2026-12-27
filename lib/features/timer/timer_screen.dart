@@ -44,37 +44,46 @@ class TimerScreen extends ConsumerWidget {
                         phase: state.phase,
                         child: Padding(
                           padding: const EdgeInsets.all(32),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  formatClock(state.remaining),
-                                  style: const TextStyle(
-                                    fontSize: 64,
-                                    fontFeatures: [
-                                      FontFeature.tabularFigures(),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) => FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: SizedBox(
+                                width: constraints.maxWidth,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      formatClock(state.remaining),
+                                      style: const TextStyle(
+                                        fontSize: 64,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      state.phase.label,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleMedium,
+                                    ),
+                                    if (currentTask != null) ...[
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        currentTask.title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodyMedium,
+                                      ),
                                     ],
-                                  ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                state.phase.label,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              if (currentTask != null) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  currentTask.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
-                              ],
-                            ],
+                            ),
                           ),
                         ),
                       ),
@@ -150,13 +159,8 @@ class _PhaseRow extends StatelessWidget {
         ? ' · ${state.completedWorkSessions + 1} of '
             '${config.sessionsBeforeLongBreak}'
         : '';
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        Chip(label: Text('${state.phase.label}$cycle')),
-      ],
+    return Center(
+      child: Chip(label: Text('${state.phase.label}$cycle')),
     );
   }
 }
@@ -183,46 +187,47 @@ class _Controls extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          IconButton(
-            tooltip: 'Reset',
-            icon: const Icon(Icons.restart_alt),
-            onPressed: controller.reset,
-          ),
-          const SizedBox(width: 8),
-          Semantics(
-            button: true,
-            label: semanticsLabel,
-            child: FilledButton(
-              onPressed: () => _onPrimaryPressed(context, ref, state.status),
-              child: Text(label),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Reset',
+              icon: const Icon(Icons.restart_alt),
+              onPressed: controller.reset,
             ),
-          ),
-          const SizedBox(width: 8),
-          IconButton(
-            tooltip: 'Skip',
-            icon: const Icon(Icons.skip_next),
-            onPressed: controller.skip,
-          ),
-          const SizedBox(width: 8),
-          IconButton(
-            tooltip: 'Finish early',
-            icon: const Icon(Icons.flag_outlined),
-            onPressed: idle ? null : controller.finishEarly,
-          ),
-        ],
+            const SizedBox(width: 8),
+            Semantics(
+              button: true,
+              excludeSemantics: true,
+              label: semanticsLabel,
+              child: FilledButton(
+                onPressed: () => _onPrimaryPressed(context, ref),
+                child: Text(label),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: 'Skip',
+              icon: const Icon(Icons.skip_next),
+              onPressed: controller.skip,
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: 'Finish early',
+              icon: const Icon(Icons.flag_outlined),
+              onPressed: idle ? null : controller.finishEarly,
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Future<void> _onPrimaryPressed(
-    BuildContext context,
-    WidgetRef ref,
-    TimerStatus status,
-  ) async {
+  Future<void> _onPrimaryPressed(BuildContext context, WidgetRef ref) async {
     final controller = ref.read(timerControllerProvider.notifier);
+    final status = ref.read(timerControllerProvider).status;
     switch (status) {
       case TimerStatus.idle:
         await _startSession(context, ref);
