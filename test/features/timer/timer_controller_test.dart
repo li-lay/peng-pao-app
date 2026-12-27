@@ -386,6 +386,93 @@ void main() {
     },
   );
 
+  test('auto-start on: ticker-driven natural completion starts the next phase', () async {
+    final h = await harness(
+      snapshot: _runningSnapshot(
+        untilDeadline: const Duration(milliseconds: 50),
+      ),
+      initialPrefs: const {
+        SettingsRepository.storageKey: '{"autoStartNextPhase":true}',
+      },
+    );
+
+    final deadline = DateTime.now().add(const Duration(seconds: 3));
+    TimerState state = h.container.read(timerControllerProvider);
+    while (DateTime.now().isBefore(deadline)) {
+      state = h.container.read(timerControllerProvider);
+      if (state.phase == PomodoroPhase.shortBreak &&
+          state.status == TimerStatus.running) {
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+
+    expect(state.status, TimerStatus.running);
+    expect(state.phase, PomodoroPhase.shortBreak);
+    expect(state.completedWorkSessions, 1);
+    final rows = await h.db.select(h.db.sessions).get();
+    expect(rows, hasLength(1));
+    expect(rows.single.outcome, SessionOutcome.completed);
+    expect(rows.single.phase, PomodoroPhase.work);
+    final persisted = h.store.load()!;
+    expect(persisted.status, TimerStatus.running);
+    expect(persisted.phase, PomodoroPhase.shortBreak);
+  });
+
+  test(
+    'auto-start on: user action during a natural completion awaits is not clobbered',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        SettingsRepository.storageKey: '{"autoStartNextPhase":true}',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final store = ActiveSessionStore(prefs);
+      await store.save(
+        _runningSnapshot(untilDeadline: const Duration(minutes: -5)),
+      );
+      final notifications = _RecordingNotifications();
+      final chime = _FakeChime();
+      final db = AppDatabase(NativeDatabase.memory());
+      final repository = _ControlledSessionRepository(db);
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          notificationServiceProvider.overrideWithValue(notifications),
+          databaseProvider.overrideWithValue(db),
+          chimePlayerProvider.overrideWithValue(chime),
+          sessionRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await db.close();
+      });
+
+      final controller = container.read(timerControllerProvider.notifier);
+      final pauseFuture = controller.pause();
+      await repository.started.future;
+      // While the natural completion's record is in flight, the user skips the
+      // upcoming break, landing idle in the work phase.
+      await controller.skip();
+      repository.release.complete();
+      await pauseFuture;
+
+      final state = container.read(timerControllerProvider);
+      expect(state.status, TimerStatus.idle);
+      expect(state.phase, PomodoroPhase.work);
+      expect(state.completedWorkSessions, 1);
+      final rows = await db.select(db.sessions).get();
+      expect(rows, hasLength(1));
+      expect(rows.single.outcome, SessionOutcome.completed);
+      expect(rows.single.phase, PomodoroPhase.work);
+      final persisted = store.load()!;
+      expect(persisted.status, TimerStatus.idle);
+      expect(persisted.phase, PomodoroPhase.work);
+      expect(persisted.completedWorkSessions, 1);
+      expect(notifications.calls, isNot(contains('showRunning')));
+    },
+  );
+
   test('starting a new phase during completion awaits is not clobbered', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
