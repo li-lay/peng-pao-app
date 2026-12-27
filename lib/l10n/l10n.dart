@@ -30,6 +30,7 @@ extension L10nDuration on AppLocalizations {
     final hours = totalMinutes ~/ 60;
     final minutes = totalMinutes % 60;
     if (hours > 0) {
+      if (minutes == 0) return durationHours(hours);
       return durationHoursMinutes(hours, minutes);
     }
     return durationMinutes(minutes);

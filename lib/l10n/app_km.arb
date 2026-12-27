@@ -76,6 +76,7 @@
   "pickerDone": "រួចរាល់",
   "durationMinutes": "{minutes} នាទី",
   "durationHoursMinutes": "{hours} ម៉ោង {minutes} នាទី",
+  "durationHours": "{hours} ម៉ោង",
   "channelRunningName": "កំណត់ម៉ោងកំពុងដំណើរការ",
   "channelRunningDescription": "ការរាប់ថយក្រោយបន្តរហូតពេលដំណាក់កាលកំណត់ម៉ោងកំពុងដំណើរការ",
   "channelPhaseEndName": "ចុងបញ្ចប់ដំណាក់កាល",

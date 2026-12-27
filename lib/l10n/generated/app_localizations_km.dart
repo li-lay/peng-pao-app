@@ -264,6 +264,11 @@ class AppLocalizationsKm extends AppLocalizations {
   }
 
   @override
+  String durationHours(int hours) {
+    return '$hours ម៉ោង';
+  }
+
+  @override
   String get channelRunningName => 'កំណត់ម៉ោងកំពុងដំណើរការ';
 
   @override

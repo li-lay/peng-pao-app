@@ -551,6 +551,12 @@ abstract class AppLocalizations {
   /// **'{hours}h {minutes}m'**
   String durationHoursMinutes(int hours, int minutes);
 
+  /// No description provided for @durationHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h'**
+  String durationHours(int hours);
+
   /// No description provided for @channelRunningName.
   ///
   /// In en, this message translates to:

@@ -125,6 +125,12 @@
       "minutes": {"type": "int"}
     }
   },
+  "durationHours": "{hours}h",
+  "@durationHours": {
+    "placeholders": {
+      "hours": {"type": "int"}
+    }
+  },
   "channelRunningName": "Running timer",
   "channelRunningDescription": "Ongoing countdown while a timer phase is running",
   "channelPhaseEndName": "Phase end",

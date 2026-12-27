@@ -8,6 +8,7 @@ import 'package:peng_pao_app/core/db/app_database.dart';
 import 'package:peng_pao_app/core/db/session_repository.dart';
 import 'package:peng_pao_app/core/notifications/notification_service.dart';
 import 'package:peng_pao_app/core/providers.dart';
+import 'package:peng_pao_app/core/settings/settings_repository.dart';
 import 'package:peng_pao_app/core/timer/active_session_store.dart';
 import 'package:peng_pao_app/core/timer/phase_completion.dart';
 import 'package:peng_pao_app/core/timer/pomodoro_phase.dart';
@@ -18,6 +19,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _RecordingNotifications implements NotificationService {
   final List<String> calls = [];
+  String? runningTitle;
+  String? runningBody;
+  String? scheduledTitle;
+  String? scheduledBody;
+  String? phaseEndTitle;
+  String? phaseEndBody;
 
   @override
   Future<void> init() async {}
@@ -27,10 +34,13 @@ class _RecordingNotifications implements NotificationService {
 
   @override
   Future<void> showRunning({
-    required String phaseLabel,
+    required String title,
+    required String body,
     required DateTime deadlineAt,
   }) async {
     calls.add('showRunning');
+    runningTitle = title;
+    runningBody = body;
   }
 
   @override
@@ -45,6 +55,8 @@ class _RecordingNotifications implements NotificationService {
     required String body,
   }) async {
     calls.add('schedulePhaseEnd');
+    scheduledTitle = title;
+    scheduledBody = body;
   }
 
   @override
@@ -53,6 +65,8 @@ class _RecordingNotifications implements NotificationService {
     required String body,
   }) async {
     calls.add('showPhaseEnd');
+    phaseEndTitle = title;
+    phaseEndBody = body;
   }
 
   @override
@@ -124,8 +138,9 @@ void main() {
   harness({
     required TimerState snapshot,
     SessionRepository Function(AppDatabase db)? repository,
+    Map<String, Object> initialPrefs = const {},
   }) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(initialPrefs);
     final prefs = await SharedPreferences.getInstance();
     final store = ActiveSessionStore(prefs);
     await store.save(snapshot);
@@ -241,6 +256,32 @@ void main() {
     final persisted = h.store.load()!;
     expect(persisted.status, TimerStatus.idle);
     expect(persisted.phase, PomodoroPhase.shortBreak);
+  });
+
+  test('notification titles and bodies follow the selected language', () async {
+    final h = await harness(
+      snapshot: _runningSnapshot(untilDeadline: const Duration(minutes: 20)),
+      initialPrefs: const {
+        SettingsRepository.storageKey: '{"language":"km"}',
+      },
+    );
+    final controller = h.container.read(timerControllerProvider.notifier);
+    await controller.skip();
+
+    expect(h.notifications.phaseEndTitle, 'ការផ្តោតអារម្មណ៍បានបញ្ចប់');
+    expect(h.notifications.phaseEndBody, 'ដល់ពេលសម្រាកខ្លី។');
+  });
+
+  test('running notification title and body are localised in English', () async {
+    final h = await harness(
+      snapshot: _runningSnapshot(untilDeadline: const Duration(minutes: 20)),
+    );
+    await h.container.read(timerControllerProvider.notifier).resume();
+    // resume() keeps the phase running and refreshes the ongoing notification.
+    expect(h.notifications.runningTitle, 'Focus running');
+    expect(h.notifications.runningBody, startsWith('Ends at '));
+    expect(h.notifications.scheduledTitle, 'Focus finished');
+    expect(h.notifications.scheduledBody, 'Time for a short break.');
   });
 
   test('starting a new phase during completion awaits is not clobbered', () async {

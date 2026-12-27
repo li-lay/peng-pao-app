@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peng_pao_app/core/timer/phase_config.dart';
 import 'package:peng_pao_app/features/settings/settings_controller.dart';
+import 'package:peng_pao_app/l10n/l10n.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -21,6 +22,7 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final settings = ref.watch(settingsProvider);
     final config = settings.config;
     final controller = ref.read(settingsProvider.notifier);
@@ -31,25 +33,34 @@ class SettingsScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Theme', style: titleStyle),
+            Text(l10n.settingsTheme, style: titleStyle),
             const SizedBox(height: 8),
             SegmentedButton<ThemeMode>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, label: Text('System')),
-                ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-                ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+              segments: [
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  label: Text(l10n.settingsThemeSystem),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  label: Text(l10n.settingsThemeLight),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  label: Text(l10n.settingsThemeDark),
+                ),
               ],
               selected: {settings.themeMode},
               onSelectionChanged: (selection) =>
                   unawaited(controller.updateThemeMode(selection.first)),
             ),
             const SizedBox(height: 24),
-            Text('Durations', style: titleStyle),
+            Text(l10n.settingsDurations, style: titleStyle),
             const SizedBox(height: 4),
             _DurationRow(
-              label: 'Work',
-              value: '${config.workMinutes} min',
+              label: l10n.settingsWork,
+              value: l10n.minutesValue(config.workMinutes),
               onStep: (delta) => _step(
                 ref,
                 delta,
@@ -58,8 +69,8 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             _DurationRow(
-              label: 'Short break',
-              value: '${config.shortBreakMinutes} min',
+              label: l10n.settingsShortBreak,
+              value: l10n.minutesValue(config.shortBreakMinutes),
               onStep: (delta) => _step(
                 ref,
                 delta,
@@ -69,8 +80,8 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             _DurationRow(
-              label: 'Long break',
-              value: '${config.longBreakMinutes} min',
+              label: l10n.settingsLongBreak,
+              value: l10n.minutesValue(config.longBreakMinutes),
               onStep: (delta) => _step(
                 ref,
                 delta,
@@ -80,8 +91,8 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             _DurationRow(
-              label: 'Sessions before long break',
-              value: '${config.sessionsBeforeLongBreak} sessions',
+              label: l10n.settingsSessionsBeforeLongBreak,
+              value: l10n.sessionsValue(config.sessionsBeforeLongBreak),
               onStep: (delta) => _step(
                 ref,
                 delta,
@@ -96,7 +107,7 @@ class SettingsScreen extends ConsumerWidget {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: () => unawaited(controller.resetToDefaults()),
-                child: const Text('Reset to defaults'),
+                child: Text(l10n.settingsReset),
               ),
             ),
           ],
@@ -119,11 +130,12 @@ class _DurationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Row(
       children: [
         Expanded(flex: 3, child: Text(label)),
         IconButton(
-          tooltip: 'Decrease $label',
+          tooltip: l10n.settingsDecreaseTooltip(label),
           icon: const Icon(Icons.remove),
           onPressed: () => onStep(-1),
         ),
@@ -138,7 +150,7 @@ class _DurationRow extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Increase $label',
+          tooltip: l10n.settingsIncreaseTooltip(label),
           icon: const Icon(Icons.add),
           onPressed: () => onStep(1),
         ),

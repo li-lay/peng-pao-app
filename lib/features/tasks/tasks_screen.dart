@@ -6,6 +6,7 @@ import 'package:peng_pao_app/core/db/app_database.dart';
 import 'package:peng_pao_app/core/providers.dart';
 import 'package:peng_pao_app/features/tasks/tasks_controller.dart';
 import 'package:peng_pao_app/features/timer/timer_controller.dart';
+import 'package:peng_pao_app/l10n/l10n.dart';
 
 class TasksScreen extends ConsumerStatefulWidget {
   const TasksScreen({super.key});
@@ -47,20 +48,21 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final tasks = ref.watch(tasksProvider);
     final selectedTaskId = ref.watch(currentTaskIdProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tasks')),
+      appBar: AppBar(title: Text(l10n.appBarTasks)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => unawaited(_addTask()),
         icon: const Icon(Icons.add),
-        label: const Text('Add task'),
+        label: Text(l10n.taskAdd),
       ),
       body: tasks.when(
         data: (list) {
           if (list.isEmpty) {
-            return const Center(child: Text('No tasks yet'));
+            return Center(child: Text(l10n.tasksEmpty));
           }
           return ListView.separated(
             padding: const EdgeInsets.only(bottom: 96),
@@ -80,8 +82,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) =>
-            const Center(child: Text('Could not load tasks')),
+        error: (error, stackTrace) => Center(child: Text(l10n.tasksError)),
       ),
     );
   }
@@ -149,7 +150,7 @@ class _TaskRow extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Delete task',
+              tooltip: context.l10n.taskDeleteTooltip,
               icon: const Icon(Icons.delete_outline),
               onPressed: onDelete,
             ),
@@ -184,26 +185,27 @@ class _AddTaskDialogState extends State<_AddTaskDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final canSubmit = _controller.text.trim().isNotEmpty;
     return AlertDialog(
-      title: const Text('Add task'),
+      title: Text(l10n.taskAddTitle),
       content: TextField(
         controller: _controller,
         autofocus: true,
         maxLength: 120,
         textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(hintText: 'Task title'),
+        decoration: InputDecoration(hintText: l10n.taskAddHint),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) => _submit(),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.taskAddCancel),
         ),
         FilledButton(
           onPressed: canSubmit ? _submit : null,
-          child: const Text('Add'),
+          child: Text(l10n.taskAddConfirm),
         ),
       ],
     );

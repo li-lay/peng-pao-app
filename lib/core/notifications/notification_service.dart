@@ -18,8 +18,11 @@ abstract class NotificationService {
   Future<bool> ensurePermissions();
 
   /// Shows the ongoing countdown notification (Android only; no-op on web).
+  ///
+  /// [title] and [body] are already localised by the caller.
   Future<void> showRunning({
-    required String phaseLabel,
+    required String title,
+    required String body,
     required DateTime deadlineAt,
   });
 
