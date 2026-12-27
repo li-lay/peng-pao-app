@@ -79,6 +79,29 @@ class SettingsScreen extends ConsumerWidget {
               onSelectionChanged: (selection) =>
                   unawaited(controller.setLanguage(selection.first)),
             ),
+            const SizedBox(height: 16),
+            Text(l10n.settingsTheme, style: titleStyle),
+            const SizedBox(height: 8),
+            SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  label: Text(l10n.settingsThemeSystem),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  label: Text(l10n.settingsThemeLight),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  label: Text(l10n.settingsThemeDark),
+                ),
+              ],
+              selected: {settings.themeMode},
+              onSelectionChanged: (selection) =>
+                  unawaited(controller.updateThemeMode(selection.first)),
+            ),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

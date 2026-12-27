@@ -82,6 +82,20 @@ void main() {
     expect(container.read(settingsProvider).autoStartNextPhase, isTrue);
   });
 
+  testWidgets('theme segments update themeMode', (tester) async {
+    final container = await _container();
+    await _pumpSettings(tester, container);
+
+    expect(find.text('Theme'), findsOneWidget);
+    expect(find.text('System'), findsOneWidget);
+    expect(find.text('Light'), findsOneWidget);
+    expect(find.text('Dark'), findsOneWidget);
+
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).themeMode, ThemeMode.dark);
+  });
+
   testWidgets('duration picker cancels without changing the value', (
     tester,
   ) async {
@@ -149,7 +163,11 @@ void main() {
     await _pumpSettings(tester, container);
     expect(tester.takeException(), isNull);
 
-    await tester.ensureVisible(find.text('Sessions before long break'));
+    await tester.scrollUntilVisible(
+      find.text('Sessions before long break'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sessions before long break'));
     await tester.pumpAndSettle();
