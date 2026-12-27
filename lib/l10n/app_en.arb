@@ -1,0 +1,135 @@
+{
+  "@@locale": "en",
+  "appTitle": "Peng Pao",
+  "brandWordmark": "ប៉េងប៉ោះ",
+  "brandSubtitle": "Peng Pao",
+  "tabTimer": "Timer",
+  "tabTasks": "Tasks",
+  "tabStats": "Stats",
+  "tabSettings": "Settings",
+  "appBarTasks": "Tasks",
+  "appBarStats": "Stats",
+  "settingsTitle": "Settings",
+  "phaseWork": "Focus",
+  "phaseShortBreak": "Short break",
+  "phaseLongBreak": "Long break",
+  "outcomeCompleted": "Completed",
+  "outcomeCompletedEarly": "Completed early",
+  "outcomeSkipped": "Skipped",
+  "timerStart": "Start",
+  "timerPause": "Pause",
+  "timerResume": "Resume",
+  "timerReset": "Reset",
+  "timerSkip": "Skip",
+  "timerFinishEarly": "Finish early",
+  "semanticsStartTimer": "Start focus timer",
+  "semanticsPauseTimer": "Pause timer",
+  "semanticsResumeTimer": "Resume timer",
+  "cycleChip": "{current} of {total}",
+  "@cycleChip": {
+    "placeholders": {
+      "current": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "awayBanner": "{phase} ({minutes}) finished at {time} while you were away.",
+  "@awayBanner": {
+    "placeholders": {
+      "phase": {"type": "String"},
+      "minutes": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "awayDismiss": "Dismiss",
+  "rationaleTitle": "Enable notifications",
+  "rationaleBody": "Allow notifications so Peng Pao can tell you when a phase ends.",
+  "rationaleAllow": "Allow",
+  "rationaleNotNow": "Not now",
+  "tasksEmpty": "No tasks yet",
+  "tasksError": "Could not load tasks",
+  "taskAdd": "Add task",
+  "taskAddTitle": "Add task",
+  "taskAddHint": "Task title",
+  "taskAddConfirm": "Add",
+  "taskAddCancel": "Cancel",
+  "taskDeleteTooltip": "Delete task",
+  "taskFocusTooltip": "Focus on task",
+  "statsToday": "Today",
+  "statsLast7Days": "Last 7 days",
+  "sessionsCount": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@sessionsCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "statsClearHistory": "Clear history",
+  "statsClearConfirmTitle": "Clear history?",
+  "statsClearConfirmBody": "This deletes all recorded sessions.",
+  "statsClearConfirm": "Clear",
+  "statsCancel": "Cancel",
+  "statsRecentSessions": "Recent sessions",
+  "statsLoading": "Loading stats",
+  "statsError": "Could not load stats",
+  "statsSessionsError": "Could not load sessions",
+  "statsNoSessions": "No sessions yet",
+  "settingsTheme": "Theme",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsDurations": "Durations",
+  "settingsWork": "Work",
+  "settingsShortBreak": "Short break",
+  "settingsLongBreak": "Long break",
+  "settingsSessionsBeforeLongBreak": "Sessions before long break",
+  "settingsReset": "Reset to defaults",
+  "settingsLanguage": "Language",
+  "settingsLanguageEnglish": "English",
+  "settingsLanguageKhmer": "ខ្មែរ",
+  "settingsAutoStart": "Auto-start next phase",
+  "minutesValue": "{minutes} min",
+  "@minutesValue": {
+    "placeholders": {
+      "minutes": {"type": "int"}
+    }
+  },
+  "sessionsValue": "{count} sessions",
+  "@sessionsValue": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "settingsDecreaseTooltip": "Decrease {label}",
+  "@settingsDecreaseTooltip": {
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "settingsIncreaseTooltip": "Increase {label}",
+  "@settingsIncreaseTooltip": {
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "pickerCancel": "Cancel",
+  "pickerDone": "Done",
+  "notificationRunningTitle": "{phase} running",
+  "@notificationRunningTitle": {
+    "placeholders": {
+      "phase": {"type": "String"}
+    }
+  },
+  "notificationEndsAt": "Ends at {time}",
+  "@notificationEndsAt": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "notificationFocusFinished": "Focus finished",
+  "notificationBreakFinished": "Break finished",
+  "notificationNextPhase": "{phase, select, work{Time to focus.} shortBreak{Time for a short break.} longBreak{Time for a long break.} other{Time for {phase}.}}",
+  "@notificationNextPhase": {
+    "placeholders": {
+      "phase": {"type": "String"}
+    }
+  }
+}

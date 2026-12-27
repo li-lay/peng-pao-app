@@ -5,6 +5,7 @@ class AppTheme {
 
   static const Color seedColor = Color(0xFFE2452F);
   static const Color darkSurface = Color(0xFF121214);
+  static const List<String> fontFamilyFallback = ['NotoSansKhmer'];
 
   static ThemeData dark() {
     final base = ColorScheme.fromSeed(
@@ -14,6 +15,7 @@ class AppTheme {
     return ThemeData(
       colorScheme: base.copyWith(surface: darkSurface),
       scaffoldBackgroundColor: darkSurface,
+      fontFamilyFallback: fontFamilyFallback,
     );
   }
 
@@ -22,6 +24,9 @@ class AppTheme {
       seedColor: seedColor,
       brightness: Brightness.light,
     );
-    return ThemeData(colorScheme: base);
+    return ThemeData(
+      colorScheme: base,
+      fontFamilyFallback: fontFamilyFallback,
+    );
   }
 }

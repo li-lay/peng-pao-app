@@ -20,6 +20,10 @@ class SettingsController extends Notifier<AppSettings> {
     return _update(state.copyWith(config: config));
   }
 
+  Future<void> setLanguage(AppLanguage language) {
+    return _update(state.copyWith(language: language));
+  }
+
   Future<void> markNotificationsPrompted() {
     return _update(state.copyWith(notificationsPrompted: true));
   }

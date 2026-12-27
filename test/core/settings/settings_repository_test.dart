@@ -12,6 +12,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final repo = SettingsRepository(await SharedPreferences.getInstance());
     expect(repo.load(), AppSettings.defaults);
+    expect(repo.load().language, AppLanguage.en);
   });
 
   test('save then load round-trips every field', () async {
@@ -26,9 +27,30 @@ void main() {
       ),
       themeMode: ThemeMode.dark,
       notificationsPrompted: true,
+      language: AppLanguage.km,
     );
     await repo.save(s);
     expect(repo.load(), s);
+  });
+
+  test('language defaults to en and round-trips km', () async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = SettingsRepository(await SharedPreferences.getInstance());
+    expect(repo.load().language, AppLanguage.en);
+
+    await repo.save(AppSettings.defaults.copyWith(language: AppLanguage.km));
+    expect(repo.load().language, AppLanguage.km);
+  });
+
+  test('corrupt language value falls back to en', () async {
+    SharedPreferences.setMockInitialValues({
+      SettingsRepository.storageKey:
+          '{"language":"fr","themeMode":"dark"}',
+    });
+    final repo = SettingsRepository(await SharedPreferences.getInstance());
+    final loaded = repo.load();
+    expect(loaded.language, AppLanguage.en);
+    expect(loaded.themeMode, ThemeMode.dark);
   });
 
   test('corrupt stored JSON falls back to defaults', () async {
