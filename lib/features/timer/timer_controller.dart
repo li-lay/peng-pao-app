@@ -179,6 +179,10 @@ class TimerController extends Notifier<TimerState> {
       completedIdle: completedIdle,
       generation: generation,
     );
+    if (!natural) return;
+    if (!ref.read(settingsProvider).autoStartNextPhase) return;
+    if (!_isCompletionCurrent(generation, completedIdle)) return;
+    await start();
   }
 
   Future<void> _persistRunning() async {

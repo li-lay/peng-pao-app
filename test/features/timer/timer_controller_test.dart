@@ -110,13 +110,19 @@ class _ControlledSessionRepository extends SessionRepository {
   }
 }
 
-TimerState _runningSnapshot({required Duration untilDeadline}) {
+TimerState _runningSnapshot({
+  required Duration untilDeadline,
+  PomodoroPhase phase = PomodoroPhase.work,
+}) {
   final now = DateTime.now();
+  final phaseLength = phase == PomodoroPhase.work
+      ? const Duration(minutes: 25)
+      : const Duration(minutes: 5);
   return TimerState(
-    phase: PomodoroPhase.work,
+    phase: phase,
     status: TimerStatus.running,
-    remaining: const Duration(minutes: 25),
-    phaseLength: const Duration(minutes: 25),
+    remaining: phaseLength,
+    phaseLength: phaseLength,
     startedAt: now.subtract(const Duration(minutes: 5)),
     deadlineAt: now.add(untilDeadline),
     completedWorkSessions: 0,
@@ -283,6 +289,102 @@ void main() {
     expect(h.notifications.scheduledTitle, 'Focus finished');
     expect(h.notifications.scheduledBody, 'Time for a short break.');
   });
+
+  test(
+    'auto-start on: natural work completion starts the short break and records once',
+    () async {
+      final h = await harness(
+        snapshot: _runningSnapshot(untilDeadline: const Duration(minutes: -5)),
+        initialPrefs: const {
+          SettingsRepository.storageKey: '{"autoStartNextPhase":true}',
+        },
+      );
+      final controller = h.container.read(timerControllerProvider.notifier);
+      await controller.pause();
+
+      final state = h.container.read(timerControllerProvider);
+      expect(state.status, TimerStatus.running);
+      expect(state.phase, PomodoroPhase.shortBreak);
+      expect(state.completedWorkSessions, 1);
+      final rows = await h.db.select(h.db.sessions).get();
+      expect(rows, hasLength(1));
+      expect(rows.single.outcome, SessionOutcome.completed);
+      expect(rows.single.phase, PomodoroPhase.work);
+      final persisted = h.store.load()!;
+      expect(persisted.status, TimerStatus.running);
+      expect(persisted.phase, PomodoroPhase.shortBreak);
+      expect(h.notifications.calls, contains('showRunning'));
+      expect(h.notifications.calls, contains('schedulePhaseEnd'));
+    },
+  );
+
+  test(
+    'auto-start off: natural work completion stays idle in the short break',
+    () async {
+      final h = await harness(
+        snapshot: _runningSnapshot(untilDeadline: const Duration(minutes: -5)),
+      );
+      final controller = h.container.read(timerControllerProvider.notifier);
+      await controller.pause();
+
+      final state = h.container.read(timerControllerProvider);
+      expect(state.status, TimerStatus.idle);
+      expect(state.phase, PomodoroPhase.shortBreak);
+      expect(state.completedWorkSessions, 1);
+      expect(await h.db.select(h.db.sessions).get(), hasLength(1));
+      expect(h.notifications.calls, isNot(contains('showRunning')));
+    },
+  );
+
+  test('auto-start on: skip stays idle and never auto-starts', () async {
+    final h = await harness(
+      snapshot: _runningSnapshot(untilDeadline: const Duration(minutes: 20)),
+      initialPrefs: const {
+        SettingsRepository.storageKey: '{"autoStartNextPhase":true}',
+      },
+    );
+    final controller = h.container.read(timerControllerProvider.notifier);
+    await controller.skip();
+
+    final state = h.container.read(timerControllerProvider);
+    expect(state.status, TimerStatus.idle);
+    expect(state.phase, PomodoroPhase.shortBreak);
+    expect(state.completedWorkSessions, 0);
+    final rows = await h.db.select(h.db.sessions).get();
+    expect(rows, hasLength(1));
+    expect(rows.single.outcome, SessionOutcome.skipped);
+    expect(h.notifications.calls, isNot(contains('showRunning')));
+    expect(h.store.load()!.status, TimerStatus.idle);
+  });
+
+  test(
+    'auto-start on: natural break completion starts the next work phase',
+    () async {
+      final h = await harness(
+        snapshot: _runningSnapshot(
+          untilDeadline: const Duration(minutes: -5),
+          phase: PomodoroPhase.shortBreak,
+        ),
+        initialPrefs: const {
+          SettingsRepository.storageKey: '{"autoStartNextPhase":true}',
+        },
+      );
+      final controller = h.container.read(timerControllerProvider.notifier);
+      await controller.pause();
+
+      final state = h.container.read(timerControllerProvider);
+      expect(state.status, TimerStatus.running);
+      expect(state.phase, PomodoroPhase.work);
+      expect(state.completedWorkSessions, 0);
+      final rows = await h.db.select(h.db.sessions).get();
+      expect(rows, hasLength(1));
+      expect(rows.single.outcome, SessionOutcome.completed);
+      expect(rows.single.phase, PomodoroPhase.shortBreak);
+      final persisted = h.store.load()!;
+      expect(persisted.status, TimerStatus.running);
+      expect(persisted.phase, PomodoroPhase.work);
+    },
+  );
 
   test('starting a new phase during completion awaits is not clobbered', () async {
     SharedPreferences.setMockInitialValues({});

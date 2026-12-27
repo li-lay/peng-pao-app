@@ -28,6 +28,7 @@ void main() {
       themeMode: ThemeMode.dark,
       notificationsPrompted: true,
       language: AppLanguage.km,
+      autoStartNextPhase: true,
     );
     await repo.save(s);
     expect(repo.load(), s);
@@ -69,6 +70,41 @@ void main() {
     expect(loaded.config.shortBreakMinutes, 7);
     expect(loaded.config.longBreakMinutes, 18);
     expect(loaded.config.sessionsBeforeLongBreak, 3);
+  });
+
+  test('autoStartNextPhase defaults to false and round-trips true', () async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = SettingsRepository(await SharedPreferences.getInstance());
+    expect(repo.load().autoStartNextPhase, isFalse);
+
+    await repo.save(AppSettings.defaults.copyWith(autoStartNextPhase: true));
+    expect(repo.load().autoStartNextPhase, isTrue);
+
+    await repo.save(AppSettings.defaults.copyWith(autoStartNextPhase: false));
+    expect(repo.load().autoStartNextPhase, isFalse);
+  });
+
+  test('legacy payload without autoStartNextPhase loads false', () async {
+    SharedPreferences.setMockInitialValues({
+      SettingsRepository.storageKey:
+          '{"themeMode":"dark","language":"km"}',
+    });
+    final repo = SettingsRepository(await SharedPreferences.getInstance());
+    final loaded = repo.load();
+    expect(loaded.autoStartNextPhase, isFalse);
+    expect(loaded.themeMode, ThemeMode.dark);
+    expect(loaded.language, AppLanguage.km);
+  });
+
+  test('corrupt autoStartNextPhase value falls back to false', () async {
+    SharedPreferences.setMockInitialValues({
+      SettingsRepository.storageKey:
+          '{"autoStartNextPhase":"yes","themeMode":"light"}',
+    });
+    final repo = SettingsRepository(await SharedPreferences.getInstance());
+    final loaded = repo.load();
+    expect(loaded.autoStartNextPhase, isFalse);
+    expect(loaded.themeMode, ThemeMode.light);
   });
 
   test('corrupt stored JSON falls back to defaults', () async {

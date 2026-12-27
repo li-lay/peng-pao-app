@@ -9,6 +9,7 @@ class AppSettings {
     required this.themeMode,
     required this.notificationsPrompted,
     this.language = AppLanguage.en,
+    this.autoStartNextPhase = false,
   });
 
   factory AppSettings.fromJson(Map<String, Object?> json) {
@@ -20,6 +21,9 @@ class AppSettings {
           ? json['notificationsPrompted'] as bool
           : false,
       language: _languageFromName(json['language']) ?? AppLanguage.en,
+      autoStartNextPhase: json['autoStartNextPhase'] is bool
+          ? json['autoStartNextPhase'] as bool
+          : false,
     );
   }
 
@@ -33,18 +37,21 @@ class AppSettings {
   final ThemeMode themeMode;
   final bool notificationsPrompted;
   final AppLanguage language;
+  final bool autoStartNextPhase;
 
   AppSettings copyWith({
     PhaseConfig? config,
     ThemeMode? themeMode,
     bool? notificationsPrompted,
     AppLanguage? language,
+    bool? autoStartNextPhase,
   }) {
     return AppSettings(
       config: config ?? this.config,
       themeMode: themeMode ?? this.themeMode,
       notificationsPrompted: notificationsPrompted ?? this.notificationsPrompted,
       language: language ?? this.language,
+      autoStartNextPhase: autoStartNextPhase ?? this.autoStartNextPhase,
     );
   }
 
@@ -54,6 +61,7 @@ class AppSettings {
       'themeMode': themeMode.name,
       'notificationsPrompted': notificationsPrompted,
       'language': language.name,
+      'autoStartNextPhase': autoStartNextPhase,
     };
   }
 
@@ -63,12 +71,18 @@ class AppSettings {
         other.config == config &&
         other.themeMode == themeMode &&
         other.notificationsPrompted == notificationsPrompted &&
-        other.language == language;
+        other.language == language &&
+        other.autoStartNextPhase == autoStartNextPhase;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(config, themeMode, notificationsPrompted, language);
+  int get hashCode => Object.hash(
+    config,
+    themeMode,
+    notificationsPrompted,
+    language,
+    autoStartNextPhase,
+  );
 
   static ThemeMode? _themeModeFromName(Object? value) {
     for (final mode in ThemeMode.values) {
