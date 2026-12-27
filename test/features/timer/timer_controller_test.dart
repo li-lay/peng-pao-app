@@ -1,0 +1,285 @@
+import 'dart:async';
+
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:peng_pao_app/core/audio/chime_player.dart';
+import 'package:peng_pao_app/core/db/app_database.dart';
+import 'package:peng_pao_app/core/db/session_repository.dart';
+import 'package:peng_pao_app/core/notifications/notification_service.dart';
+import 'package:peng_pao_app/core/providers.dart';
+import 'package:peng_pao_app/core/timer/active_session_store.dart';
+import 'package:peng_pao_app/core/timer/phase_completion.dart';
+import 'package:peng_pao_app/core/timer/pomodoro_phase.dart';
+import 'package:peng_pao_app/core/timer/timer_state.dart';
+import 'package:peng_pao_app/features/stats/stats_controller.dart';
+import 'package:peng_pao_app/features/timer/timer_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _RecordingNotifications implements NotificationService {
+  final List<String> calls = [];
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<bool> ensurePermissions() async => true;
+
+  @override
+  Future<void> showRunning({
+    required String phaseLabel,
+    required DateTime deadlineAt,
+  }) async {
+    calls.add('showRunning');
+  }
+
+  @override
+  Future<void> clearRunning() async {
+    calls.add('clearRunning');
+  }
+
+  @override
+  Future<void> schedulePhaseEnd({
+    required DateTime at,
+    required String title,
+    required String body,
+  }) async {
+    calls.add('schedulePhaseEnd');
+  }
+
+  @override
+  Future<void> showPhaseEnd({
+    required String title,
+    required String body,
+  }) async {
+    calls.add('showPhaseEnd');
+  }
+
+  @override
+  Future<void> cancelPhaseEnd() async {
+    calls.add('cancelPhaseEnd');
+  }
+}
+
+class _FakeChime implements ChimePlayer {
+  int playCount = 0;
+
+  @override
+  Future<void> play() async {
+    playCount++;
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
+
+class _FailingSessionRepository extends SessionRepository {
+  _FailingSessionRepository(super.db);
+
+  @override
+  Future<int> record(PhaseCompletion completion, {int? taskId}) async {
+    throw StateError('insert failed');
+  }
+}
+
+class _ControlledSessionRepository extends SessionRepository {
+  _ControlledSessionRepository(super.db);
+
+  final Completer<void> started = Completer<void>();
+  final Completer<void> release = Completer<void>();
+
+  @override
+  Future<int> record(PhaseCompletion completion, {int? taskId}) async {
+    if (!started.isCompleted) started.complete();
+    await release.future;
+    return super.record(completion, taskId: taskId);
+  }
+}
+
+TimerState _runningSnapshot({required Duration untilDeadline}) {
+  final now = DateTime.now();
+  return TimerState(
+    phase: PomodoroPhase.work,
+    status: TimerStatus.running,
+    remaining: const Duration(minutes: 25),
+    phaseLength: const Duration(minutes: 25),
+    startedAt: now.subtract(const Duration(minutes: 5)),
+    deadlineAt: now.add(untilDeadline),
+    completedWorkSessions: 0,
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<
+    ({
+      ProviderContainer container,
+      AppDatabase db,
+      _RecordingNotifications notifications,
+      _FakeChime chime,
+      ActiveSessionStore store,
+    })
+  >
+  harness({
+    required TimerState snapshot,
+    SessionRepository Function(AppDatabase db)? repository,
+  }) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final store = ActiveSessionStore(prefs);
+    await store.save(snapshot);
+    final notifications = _RecordingNotifications();
+    final chime = _FakeChime();
+    final db = AppDatabase(NativeDatabase.memory());
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        notificationServiceProvider.overrideWithValue(notifications),
+        databaseProvider.overrideWithValue(db),
+        chimePlayerProvider.overrideWithValue(chime),
+        if (repository != null)
+          sessionRepositoryProvider.overrideWithValue(repository(db)),
+      ],
+    );
+    addTearDown(() async {
+      container.dispose();
+      await db.close();
+    });
+    return (
+      container: container,
+      db: db,
+      notifications: notifications,
+      chime: chime,
+      store: store,
+    );
+  }
+
+  test(
+    'overdue pause completes naturally without a duplicate alert or chime',
+    () async {
+      final h = await harness(
+        snapshot: _runningSnapshot(untilDeadline: const Duration(minutes: -5)),
+      );
+      final controller = h.container.read(timerControllerProvider.notifier);
+      await controller.pause();
+
+      final state = h.container.read(timerControllerProvider);
+      expect(state.status, TimerStatus.idle);
+      expect(state.phase, PomodoroPhase.shortBreak);
+      expect(state.completedWorkSessions, 1);
+      expect(h.notifications.calls, isNot(contains('showPhaseEnd')));
+      expect(h.notifications.calls, isNot(contains('cancelPhaseEnd')));
+      expect(h.chime.playCount, 0);
+      expect(await h.db.select(h.db.sessions).get(), hasLength(1));
+      final persisted = h.store.load()!;
+      expect(persisted.status, TimerStatus.idle);
+      expect(persisted.phase, PomodoroPhase.shortBreak);
+      expect(persisted.completedWorkSessions, 1);
+    },
+  );
+
+  test('overdue skip completes naturally instead of skipping', () async {
+    final h = await harness(
+      snapshot: _runningSnapshot(untilDeadline: const Duration(minutes: -5)),
+    );
+    final controller = h.container.read(timerControllerProvider.notifier);
+    await controller.skip();
+
+    final rows = await h.db.select(h.db.sessions).get();
+    expect(rows, hasLength(1));
+    expect(rows.single.outcome, SessionOutcome.completed);
+    expect(rows.single.phase, PomodoroPhase.work);
+    expect(h.container.read(timerControllerProvider).phase, PomodoroPhase.shortBreak);
+    expect(h.chime.playCount, 0);
+  });
+
+  test('overdue finishEarly completes naturally instead of finishing early', () async {
+    final h = await harness(
+      snapshot: _runningSnapshot(untilDeadline: const Duration(minutes: -5)),
+    );
+    final controller = h.container.read(timerControllerProvider.notifier);
+    await controller.finishEarly();
+
+    final rows = await h.db.select(h.db.sessions).get();
+    expect(rows, hasLength(1));
+    expect(rows.single.outcome, SessionOutcome.completed);
+    expect(h.container.read(timerControllerProvider).phase, PomodoroPhase.shortBreak);
+  });
+
+  test('early skip cancels the pending alert before showing and chimes', () async {
+    final h = await harness(
+      snapshot: _runningSnapshot(untilDeadline: const Duration(minutes: 20)),
+    );
+    final controller = h.container.read(timerControllerProvider.notifier);
+    await controller.skip();
+
+    final calls = h.notifications.calls;
+    expect(calls, contains('cancelPhaseEnd'));
+    expect(calls, contains('showPhaseEnd'));
+    expect(calls.indexOf('cancelPhaseEnd'), lessThan(calls.indexOf('showPhaseEnd')));
+    expect(h.chime.playCount, 1);
+    final rows = await h.db.select(h.db.sessions).get();
+    expect(rows.single.outcome, SessionOutcome.skipped);
+    final persisted = h.store.load()!;
+    expect(persisted.status, TimerStatus.idle);
+    expect(persisted.phase, PomodoroPhase.shortBreak);
+  });
+
+  test('a failed session insert still runs completion cleanup', () async {
+    final h = await harness(
+      snapshot: _runningSnapshot(untilDeadline: const Duration(minutes: 20)),
+      repository: _FailingSessionRepository.new,
+    );
+    final controller = h.container.read(timerControllerProvider.notifier);
+    await expectLater(controller.skip(), completes);
+
+    expect(h.container.read(timerControllerProvider).status, TimerStatus.idle);
+    expect(h.notifications.calls, contains('showPhaseEnd'));
+    expect(h.chime.playCount, 1);
+    expect(h.container.read(sessionsRevisionProvider), 1);
+    final persisted = h.store.load()!;
+    expect(persisted.status, TimerStatus.idle);
+    expect(persisted.phase, PomodoroPhase.shortBreak);
+  });
+
+  test('starting a new phase during completion awaits is not clobbered', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final store = ActiveSessionStore(prefs);
+    await store.save(
+      _runningSnapshot(untilDeadline: const Duration(minutes: 20)),
+    );
+    final notifications = _RecordingNotifications();
+    final chime = _FakeChime();
+    final db = AppDatabase(NativeDatabase.memory());
+    final repository = _ControlledSessionRepository(db);
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        notificationServiceProvider.overrideWithValue(notifications),
+        databaseProvider.overrideWithValue(db),
+        chimePlayerProvider.overrideWithValue(chime),
+        sessionRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    addTearDown(() async {
+      container.dispose();
+      await db.close();
+    });
+
+    final controller = container.read(timerControllerProvider.notifier);
+    final skipFuture = controller.skip();
+    await repository.started.future;
+    await controller.start();
+    repository.release.complete();
+    await skipFuture;
+
+    final persisted = store.load()!;
+    expect(persisted.status, TimerStatus.running);
+    expect(persisted.phase, PomodoroPhase.shortBreak);
+    expect(notifications.calls, isNot(contains('showPhaseEnd')));
+    expect(notifications.calls, isNot(contains('cancelPhaseEnd')));
+    expect(await db.select(db.sessions).get(), hasLength(1));
+  });
+}

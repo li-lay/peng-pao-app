@@ -18,4 +18,8 @@ shell on a dark page — it demos and screenshots well).
 - **Revised 2026-12-27 (R1.11):** LILAY builds and runs locally on Fedora and his
   Android phone. No hosting, no deploy pipeline, no CI publishing. The cloud box
   only runs `flutter analyze` / `flutter test` / `flutter build web` as a check.
-- Framing on web (phone shell vs plain column) is still open — R1.10.
+- **Revised 2026-12-27 (R1.10 = default b):** the web build renders the whole app
+  inside a phone shell — 430 logical px wide, rounded bezel, shadow — centred on a
+  dark page. No breakpoints, no PWA.
+- `flutter build web --release` must succeed on the cloud box; the browser smoke
+  test is LILAY's.

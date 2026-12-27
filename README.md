@@ -2,7 +2,7 @@
 
 Course assignment (Flutter course): a mobile Pomodoro timer. **peng-pao** (ប៉េងប៉ោះ) = tomato in Khmer.
 
-**Status:** discovery rounds 0 and 1 answered, project scaffolded. No feature code yet — implementation plan pending approval.
+**Status:** discovery closed (rounds 0 and 1, all defaults accepted), project scaffolded. Implementation plan in `docs/superpowers/plans/2026-12-27-peng-pao-v1.md` — awaiting approval; no feature code yet.
 
 ## Targets
 
