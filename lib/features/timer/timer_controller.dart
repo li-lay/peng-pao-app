@@ -44,6 +44,7 @@ class TimerController extends Notifier<TimerState> {
 
   late PomodoroEngine _engine;
   Timer? _ticker;
+  PhaseConfig? _pendingConfig;
 
   @override
   TimerState build() {
@@ -58,9 +59,7 @@ class TimerController extends Notifier<TimerState> {
         : PomodoroEngine(config: config, now: DateTime.now);
 
     ref.listen(settingsProvider.select((s) => s.config), (previous, next) {
-      if (state.status == TimerStatus.idle) {
-        _replaceEngine(next);
-      }
+      _onConfigChanged(next);
     });
 
     ref.onDispose(_stopTicker);
@@ -76,8 +75,10 @@ class TimerController extends Notifier<TimerState> {
     final tick = _engine.start();
     state = tick.state;
     if (state.status != TimerStatus.running) return;
-    _startTicker();
     await _persistRunning();
+    if (state.status == TimerStatus.running) {
+      _startTicker();
+    }
   }
 
   Future<void> pause() async {
@@ -85,42 +86,59 @@ class TimerController extends Notifier<TimerState> {
     state = tick.state;
     if (state.status != TimerStatus.paused) return;
     _stopTicker();
-    await ref.read(activeSessionStoreProvider).save(state);
-    final notifications = ref.read(notificationServiceProvider);
-    await _safely(notifications.clearRunning);
-    await _safely(notifications.cancelPhaseEnd);
+    final current = state;
+    await _safely(
+      () => ref.read(activeSessionStoreProvider).save(current),
+    );
+    await _safely(
+      () => ref.read(notificationServiceProvider).clearRunning(),
+    );
+    await _safely(
+      () => ref.read(notificationServiceProvider).cancelPhaseEnd(),
+    );
   }
 
   Future<void> resume() async {
     final tick = _engine.resume();
     state = tick.state;
     if (state.status != TimerStatus.running) return;
-    _startTicker();
     await _persistRunning();
+    if (state.status == TimerStatus.running) {
+      _startTicker();
+    }
   }
 
   Future<void> reset() async {
     final tick = _engine.reset();
     state = tick.state;
     _stopTicker();
-    await ref.read(activeSessionStoreProvider).clear();
-    final notifications = ref.read(notificationServiceProvider);
-    await _safely(notifications.clearRunning);
-    await _safely(notifications.cancelPhaseEnd);
+    _applyPendingConfigIfIdle();
+    await _safely(
+      () => ref.read(activeSessionStoreProvider).clear(),
+    );
+    await _safely(
+      () => ref.read(notificationServiceProvider).clearRunning(),
+    );
+    await _safely(
+      () => ref.read(notificationServiceProvider).cancelPhaseEnd(),
+    );
   }
 
   Future<void> skip() async {
+    final wasIdle = state.status == TimerStatus.idle;
     final tick = _engine.skip();
     state = tick.state;
     _stopTicker();
-    await ref.read(activeSessionStoreProvider).clear();
-    final notifications = ref.read(notificationServiceProvider);
-    await _safely(notifications.clearRunning);
-    await _safely(notifications.cancelPhaseEnd);
     final completion = tick.completion;
-    if (completion != null) {
-      await _handleCompletion(completion);
+    if (wasIdle || completion == null) {
+      _applyPendingConfigIfIdle();
+      return;
     }
+    _applyPendingConfigIfIdle();
+    await _safely(
+      () => ref.read(notificationServiceProvider).clearRunning(),
+    );
+    await _handleCompletion(completion);
   }
 
   Future<void> finishEarly() async {
@@ -129,19 +147,39 @@ class TimerController extends Notifier<TimerState> {
     final completion = tick.completion;
     if (completion == null) return;
     _stopTicker();
-    await ref.read(activeSessionStoreProvider).clear();
-    final notifications = ref.read(notificationServiceProvider);
-    await _safely(notifications.clearRunning);
-    await _safely(notifications.cancelPhaseEnd);
+    _applyPendingConfigIfIdle();
+    await _safely(
+      () => ref.read(notificationServiceProvider).clearRunning(),
+    );
     await _handleCompletion(completion);
   }
 
   Future<void> _persistRunning() async {
     final current = state;
     final deadline = current.deadlineAt;
-    if (deadline == null) return;
-    await ref.read(activeSessionStoreProvider).save(current);
-    final notifications = ref.read(notificationServiceProvider);
+    if (current.status != TimerStatus.running || deadline == null) return;
+
+    await _safely(
+      () => ref.read(activeSessionStoreProvider).save(current),
+    );
+    if (state.status != TimerStatus.running || state.deadlineAt != deadline) {
+      await _persistCurrent();
+      return;
+    }
+
+    await _safely(
+      () => ref.read(notificationServiceProvider).showRunning(
+        phaseLabel: current.phase.label,
+        deadlineAt: deadline,
+      ),
+    );
+    if (state.status != TimerStatus.running || state.deadlineAt != deadline) {
+      await _safely(
+        () => ref.read(notificationServiceProvider).clearRunning(),
+      );
+      return;
+    }
+
     final nextPhase = advancePhase(
       phase: current.phase,
       completedWorkSessions: current.completedWorkSessions,
@@ -149,18 +187,60 @@ class TimerController extends Notifier<TimerState> {
       counted: true,
     ).phase;
     await _safely(
-      () => notifications.showRunning(
-        phaseLabel: current.phase.label,
-        deadlineAt: deadline,
-      ),
-    );
-    await _safely(
-      () => notifications.schedulePhaseEnd(
+      () => ref.read(notificationServiceProvider).schedulePhaseEnd(
         at: deadline,
         title: _phaseEndTitle(current.phase),
         body: _nextPhaseHint(nextPhase),
       ),
     );
+    if (state.status != TimerStatus.running || state.deadlineAt != deadline) {
+      await _safely(
+        () => ref.read(notificationServiceProvider).cancelPhaseEnd(),
+      );
+    }
+  }
+
+  Future<void> _persistCurrent() async {
+    final current = state;
+    if (current.status == TimerStatus.idle) {
+      await _safely(
+        () => ref.read(activeSessionStoreProvider).clear(),
+      );
+      return;
+    }
+    await _safely(
+      () => ref.read(activeSessionStoreProvider).save(current),
+    );
+  }
+
+  void _onConfigChanged(PhaseConfig next) {
+    if (state.status == TimerStatus.idle) {
+      _pendingConfig = null;
+      _replaceEngine(next);
+    } else {
+      _pendingConfig = next;
+    }
+  }
+
+  void _applyPendingConfigIfIdle() {
+    final pending = _pendingConfig;
+    if (pending == null || state.status != TimerStatus.idle) return;
+    _pendingConfig = null;
+    _replaceEngine(pending);
+  }
+
+  void _replaceEngine(PhaseConfig config) {
+    _stopTicker();
+    _engine = PomodoroEngine.restored(
+      config: config,
+      now: DateTime.now,
+      snapshot: TimerState.idle(
+        phase: state.phase,
+        phaseLength: config.lengthOf(state.phase),
+        completedWorkSessions: state.completedWorkSessions,
+      ),
+    );
+    state = _engine.state;
   }
 
   void _startTicker() {
@@ -173,22 +253,16 @@ class TimerController extends Notifier<TimerState> {
     _ticker = null;
   }
 
-  void _replaceEngine(PhaseConfig config) {
-    _stopTicker();
-    _engine = PomodoroEngine(config: config, now: DateTime.now);
-    state = _engine.state;
-  }
-
   Future<void> _onTick() async {
     final tick = _engine.tick();
     state = tick.state;
     final completion = tick.completion;
     if (completion == null) return;
     _stopTicker();
-    await ref.read(activeSessionStoreProvider).clear();
-    final notifications = ref.read(notificationServiceProvider);
-    await _safely(notifications.clearRunning);
-    await _safely(notifications.cancelPhaseEnd);
+    _applyPendingConfigIfIdle();
+    await _safely(
+      () => ref.read(notificationServiceProvider).clearRunning(),
+    );
     await _handleCompletion(completion);
   }
 
@@ -196,18 +270,23 @@ class TimerController extends Notifier<TimerState> {
     final taskId = ref.read(currentTaskIdProvider);
     final sessionRepository = ref.read(sessionRepositoryProvider);
     await sessionRepository.record(completion, taskId: taskId);
+    await _safely(
+      () => ref.read(activeSessionStoreProvider).clear(),
+    );
 
     if (DateTime.now().difference(completion.endedAt) >
         const Duration(minutes: 1)) {
       ref.read(awaySummaryProvider.notifier).show(completion);
     }
 
-    final chime = ref.read(chimePlayerProvider);
-    final notifications = ref.read(notificationServiceProvider);
-    await _safely(chime.play);
-    await _safely(notifications.cancelPhaseEnd);
     await _safely(
-      () => notifications.showPhaseEnd(
+      () => ref.read(chimePlayerProvider).play(),
+    );
+    await _safely(
+      () => ref.read(notificationServiceProvider).cancelPhaseEnd(),
+    );
+    await _safely(
+      () => ref.read(notificationServiceProvider).showPhaseEnd(
         title: _phaseEndTitle(completion.phase),
         body: _nextPhaseHint(_engine.state.phase),
       ),
