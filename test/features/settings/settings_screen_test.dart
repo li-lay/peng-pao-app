@@ -22,15 +22,16 @@ Future<ProviderContainer> _container({Map<String, Object> initial = const {}}) a
 
 Future<void> _pumpSettings(
   WidgetTester tester,
-  ProviderContainer container,
-) async {
+  ProviderContainer container, {
+  Locale locale = const Locale('en'),
+}) async {
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('en'),
+        locale: locale,
         home: const SettingsScreen(),
       ),
     ),
@@ -106,12 +107,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(cupertino.CupertinoTimerPicker), findsOneWidget);
 
+    await tester.drag(
+      find.byType(ListWheelScrollView).last,
+      const Offset(0, -150),
+    );
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
+
+    final config = container.read(settingsProvider).config;
+    expect(config.workMinutes, PhaseConfig.defaults.workMinutes);
+    expect(config.shortBreakMinutes, PhaseConfig.defaults.shortBreakMinutes);
+    expect(config.longBreakMinutes, PhaseConfig.defaults.longBreakMinutes);
     expect(
-      container.read(settingsProvider).config.workMinutes,
-      PhaseConfig.defaults.workMinutes,
+      config.sessionsBeforeLongBreak,
+      PhaseConfig.defaults.sessionsBeforeLongBreak,
     );
+    expect(find.byType(cupertino.CupertinoTimerPicker), findsNothing);
   });
 
   testWidgets('duration picker Done saves the wheel value', (tester) async {
@@ -133,7 +146,9 @@ void main() {
     expect(minutes, inInclusiveRange(1, 180));
   });
 
-  testWidgets('sessions picker Done saves a value within 2..8', (tester) async {
+  testWidgets('sessions picker Done saves the wheel value only', (
+    tester,
+  ) async {
     final container = await _container();
     await _pumpSettings(tester, container);
 
@@ -144,11 +159,15 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
-    final sessions = container
-        .read(settingsProvider)
-        .config
-        .sessionsBeforeLongBreak;
-    expect(sessions, inInclusiveRange(2, 8));
+    final config = container.read(settingsProvider).config;
+    expect(
+      config.sessionsBeforeLongBreak,
+      isNot(PhaseConfig.defaults.sessionsBeforeLongBreak),
+    );
+    expect(config.sessionsBeforeLongBreak, 2);
+    expect(config.workMinutes, PhaseConfig.defaults.workMinutes);
+    expect(config.shortBreakMinutes, PhaseConfig.defaults.shortBreakMinutes);
+    expect(config.longBreakMinutes, PhaseConfig.defaults.longBreakMinutes);
   });
 
   testWidgets('settings layout fits 320px at 1.5 text scale', (tester) async {
@@ -172,6 +191,32 @@ void main() {
     await tester.tap(find.text('Sessions before long break'));
     await tester.pumpAndSettle();
     expect(find.text('Done'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Khmer settings fit 320px at 1.5 text scale with duration sheet', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final container = await _container();
+    await _pumpSettings(tester, container, locale: const Locale('km'));
+    expect(tester.takeException(), isNull);
+
+    await tester.scrollUntilVisible(
+      find.text('ការងារ'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ការងារ'));
+    await tester.pumpAndSettle();
+    expect(find.byType(cupertino.CupertinoTimerPicker), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

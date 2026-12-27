@@ -191,14 +191,29 @@ class _PickerSheetLayout extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(
               children: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l10n.pickerCancel),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(
+                        l10n.pickerCancel,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
                 ),
-                const Spacer(),
-                TextButton(
-                  onPressed: onDone,
-                  child: Text(l10n.pickerDone),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: onDone,
+                      child: Text(
+                        l10n.pickerDone,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
