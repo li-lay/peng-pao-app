@@ -24,11 +24,11 @@ class AppTheme {
       surface: _black,
       onSurface: _white,
       surfaceContainerLow: Color(0xFF1F1F1F),
-      surfaceContainer: Color(0xFF0A0A0A),
+      surfaceContainer: Color(0xFF0D0D0D),
       surfaceContainerHigh: Color(0xFF1F1F1F),
-      surfaceContainerHighest: Color(0xFF1F1F1F),
-      outline: Color(0xFF333333),
-      outlineVariant: Color(0xFF2A2A2A),
+      surfaceContainerHighest: Color(0xFF2E2E2E),
+      outline: Color(0xFF5A5A5A),
+      outlineVariant: Color(0xFF3D3D3D),
     );
     return ThemeData(
       colorScheme: scheme,
@@ -54,11 +54,11 @@ class AppTheme {
       surface: _white,
       onSurface: _black,
       surfaceContainerLow: Color(0xFFF5F5F5),
-      surfaceContainer: Color(0xFFF5F5F5),
+      surfaceContainer: Color(0xFFF2F2F2),
       surfaceContainerHigh: Color(0xFFE0E0E0),
-      surfaceContainerHighest: Color(0xFFE0E0E0),
-      outline: Color(0xFFCCCCCC),
-      outlineVariant: Color(0xFFE5E5E5),
+      surfaceContainerHighest: Color(0xFFD6D6D6),
+      outline: Color(0xFFA8A8A8),
+      outlineVariant: Color(0xFFCFCFCF),
     );
     return ThemeData(
       colorScheme: scheme,
