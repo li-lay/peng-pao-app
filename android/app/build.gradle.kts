@@ -44,7 +44,7 @@ android {
 val appVersionName: String = flutter.versionName
 val flutterApkDir = layout.buildDirectory.dir("outputs/flutter-apk")
 tasks.configureEach {
-    if (name.endsWith("Release")) {
+    if (name.startsWith("copyFlutterApks") && name.endsWith("Release")) {
         doLast {
             val dir = flutterApkDir.get().asFile
             dir.listFiles { file -> file.isFile && file.name.startsWith("app-") && file.name.endsWith(".apk") }
