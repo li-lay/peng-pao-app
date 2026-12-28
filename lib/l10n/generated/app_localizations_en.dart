@@ -230,10 +230,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAutoStart => 'Auto-start next phase';
 
   @override
-  String get settingsAbout => 'About';
+  String get settingsAbout => 'About me';
 
   @override
-  String get aboutTitle => 'About';
+  String get settingsSourceCode => 'Source code';
+
+  @override
+  String get aboutTitle => 'About me';
 
   @override
   String get aboutDeveloper => 'LILAY';

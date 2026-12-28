@@ -231,10 +231,13 @@ class AppLocalizationsKm extends AppLocalizations {
   String get settingsAutoStart => 'ចាប់ផ្តើមដំណាក់កាលបន្ទាប់ដោយស្វ័យប្រវត្តិ';
 
   @override
-  String get settingsAbout => 'អំពី';
+  String get settingsAbout => 'អំពីខ្ញុំ';
 
   @override
-  String get aboutTitle => 'អំពី';
+  String get settingsSourceCode => 'កូដប្រភព';
+
+  @override
+  String get aboutTitle => 'អំពីខ្ញុំ';
 
   @override
   String get aboutDeveloper => 'LILAY';
