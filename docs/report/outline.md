@@ -188,7 +188,7 @@ Existing pending-config behaviour is unchanged: editing durations while a phase 
 | 0013 | Settings UX: `CupertinoTimerPicker` wheel sheets for durations (1..180 min) and sessions (2..8), language/theme segments, auto-start switch, Reset to defaults | `0013-settings-ux-wheel-picker.md` |
 | 0014 | Branding: `scripts/generate_icon.py` + `flutter_launcher_icons`, Khmer wordmark, Khmer launcher label (`values-km`), Khmer web title/manifest | `0014-branding-icon-and-wordmark.md` |
 | 0015 | Drop the screenshot checklist and video take from the docs (no image assets or capture instructions in the docs) | `0015-drop-screenshots-from-docs.md` |
-| 0016 | Release identity: version `1.2.0+2`, `scripts/build_release.sh` artifact naming, release signing from `android/key.properties` with debug fallback, README/web author metadata, About dialog (logo, version, GitHub/Telegram/Website links) | `0016-release-identity-and-about.md` |
+| 0016 | Release identity: version `1.2.0+2`; a Gradle hook on Flutter's `copyFlutterApksRelease` task publishes `peng-pao-<version>[-<abi>].apk` copies next to Flutter's `app-*.apk` (release only, no signing change); README/web author metadata; Settings About dialog (logo, `Peng Pao - <version>`, developer links) | `0016-release-identity-and-about.md` |
 
 ## 5. Testing
 

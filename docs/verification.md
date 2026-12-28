@@ -1,8 +1,8 @@
-# Verification — Peng Pao v1.1
+# Verification — Peng Pao v1.2
 
 What was checked, where, and what is still open. The split follows ADR 0008: the cloud box runs static checks, tests and the web build; LILAY builds and verifies on his Fedora machine and Android phone.
 
-Run date: 2026-12-28 (Asia/Phnom_Penh). Base commit: `91ffebc` (branch `fix/km-default-delegates`; the earlier v1.1 verification ran on `a372a95`).
+Run date: 2026-12-28 (Asia/Phnom_Penh). Base commit: `59a80db` (merge of `fix/km-default-delegates`); head `a1afa98` on `feat/about-and-release`, plus the review-fix commit `docs+chore: fix review findings on release identity and about dialog` (corrects the ADR 0016 summary, gates the APK-naming hook to release, tidies this file) — the earlier v1.1 verification ran on `a372a95`.
 
 ### Release identity pass (v1.2, branch `feat/about-and-release`)
 
@@ -14,7 +14,7 @@ Run date: 2026-12-28 (Asia/Phnom_Penh). Base commit: `91ffebc` (branch `fix/km-d
 
 - **Khmer is the default language** — `AppSettings` defaults `language` to `AppLanguage.km` in the constructor, in `AppSettings.defaults`, and for stored settings with a missing or unrecognised language; an explicit stored `en` stays English and `resetToDefaults` keeps the current language. `LocalNotificationService` also defaults to `AppLanguage.km`.
 - **km-proof localizations delegates** — `lib/l10n/delegates.dart` adds fallback wrappers for Material, Cupertino and Widgets localisations, appended after `GlobalMaterialLocalizations.delegates` in `PengPaoApp`. Each reports `isSupported` true for every locale and loads the SDK global translation for the exact locale when supported there, otherwise English (`const Locale('en')`), with `shouldReload` false. This prevents the "locale km is not supported by all of its localization delegates" warning and guarantees the app's Khmer strings even if the installed Flutter lacks the global km material/cupertino tables.
-- **Tests** — Khmer-default boot (assert Khmer strings, tap English, assert English), settings-repository fresh/corrupt/missing-language fallbacks to `km`, English notification test requests `language: en` explicitly, and new `test/l10n/delegates_test.dart` (2 tests) covering `isSupported` and non-null loads for `km`, `en` and an unsupported locale. 75 tests now pass.
+- **Tests** — Khmer-default boot (assert Khmer strings, tap English, assert English), settings-repository fresh/corrupt/missing-language fallbacks to `km`, English notification test requests `language: en` explicitly, and new `test/l10n/delegates_test.dart` (2 tests) covering `isSupported` and non-null loads for `km`, `en` and an unsupported locale. 82 tests now pass.
 
 ## Environment
 

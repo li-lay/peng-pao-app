@@ -41,10 +41,10 @@ android {
 }
 
 // Flutter names split APKs app-<abi>-release.apk; also publish product-named copies.
-val appVersionName: String = flutter.versionName ?: "1.0.0"
+val appVersionName: String = flutter.versionName
 val flutterApkDir = layout.buildDirectory.dir("outputs/flutter-apk")
 tasks.configureEach {
-    if (name.startsWith("copyFlutterApks")) {
+    if (name.endsWith("Release")) {
         doLast {
             val dir = flutterApkDir.get().asFile
             dir.listFiles { file -> file.isFile && file.name.startsWith("app-") && file.name.endsWith(".apk") }
@@ -53,7 +53,7 @@ tasks.configureEach {
                         .removeSuffix("-release").removeSuffix("-profile").removeSuffix("-debug")
                     val isBareMode = abi == "release" || abi == "profile" || abi == "debug"
                     val suffix = if (abi.isEmpty() || isBareMode) "" else "-$abi"
-                    apk.copyTo(java.io.File(dir, "peng-pao-$appVersionName$suffix.apk"), overwrite = true)
+                    apk.copyTo(dir.resolve("peng-pao-$appVersionName$suffix.apk"), overwrite = true)
                 }
         }
     }
