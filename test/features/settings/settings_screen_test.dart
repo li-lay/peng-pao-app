@@ -6,8 +6,10 @@ import 'package:peng_pao_app/core/providers.dart';
 import 'package:peng_pao_app/core/settings/app_settings.dart';
 import 'package:peng_pao_app/core/settings/settings_repository.dart';
 import 'package:peng_pao_app/core/timer/phase_config.dart';
+import 'package:peng_pao_app/features/settings/about_providers.dart';
 import 'package:peng_pao_app/features/settings/settings_controller.dart';
 import 'package:peng_pao_app/features/settings/settings_screen.dart';
+import 'package:peng_pao_app/features/settings/widgets/about_dialog.dart';
 import 'package:peng_pao_app/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -198,6 +200,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Done'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('About row opens the About dialog with the version line', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        appVersionProvider.overrideWith((ref) async => '1.2.0'),
+        linkOpenerProvider.overrideWithValue((uri) async => true),
+      ],
+    );
+    addTearDown(container.dispose);
+    await _pumpSettings(tester, container);
+
+    await tester.scrollUntilVisible(
+      find.text('About'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AboutAppDialog), findsOneWidget);
+    expect(find.text('Peng Pao - 1.2.0'), findsOneWidget);
   });
 
   testWidgets('Khmer settings fit 320px at 1.5 text scale with duration sheet', (

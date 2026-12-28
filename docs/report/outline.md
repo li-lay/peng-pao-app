@@ -162,7 +162,14 @@ Existing pending-config behaviour is unchanged: editing durations while a phase 
 - Web: `<title>` and `apple-mobile-web-app-title` → `ប៉េងប៉ោះ · Peng Pao`; `manifest.json` `name`/`short_name` → `ប៉េងប៉ោះ`; `#000000` theme colours kept (pure black background).
 - In-app wordmark: `TimerScreen` header shows `ប៉េងប៉ោះ` (titleLarge, bold) with a small `Peng Pao` line under it, from the l10n keys, wrapped in a `FittedBox` so it holds at 320px and 1.5 text scale.
 
-## 4. Decisions summary (ADR 0001–0015)
+### 3.8 About dialog — release identity (ADR 0016)
+
+- Settings ends with an **About** row (`settingsAbout`, info icon); tapping it opens `AboutAppDialog` from `lib/features/settings/widgets/about_dialog.dart` (`showAboutAppDialog`), a scrollable centered dialog that holds at 320 px and text scale 1.5.
+- Content top to bottom: localised heading `About`, developer name `LILAY`, and three tappable link tiles — GitHub `li-lay` → `https://github.com/li-lay`, Telegram `@ImLiLay` → `https://t.me/ImLiLay`, Website `lilay.dev` → `https://lilay.dev` — then the centered rounded app logo (`assets/branding/icon.png`, 96 px, 22 px corners, localised `semanticsLabel`) and directly beneath it `Peng Pao - <version>` composed as `'${l10n.brandSubtitle} - $version'`, plus a **Close** action.
+- Strings live in the ARB files (`aboutTitle`, `aboutDeveloper`, `aboutGithubLabel`/`aboutGithubHandle`, `aboutTelegramLabel`/`aboutTelegramHandle`, `aboutWebsiteLabel`/`aboutWebsiteHandle`, `aboutLogoLabel`, `aboutClose`, `settingsAbout`).
+- Injection: `lib/features/settings/about_providers.dart` exposes `appVersionProvider` (`FutureProvider<String>` over `PackageInfo.fromPlatform()`) and `linkOpenerProvider` (`Provider<ExternalLinkOpener>` defaulting to `launchUrl(uri, mode: LaunchMode.externalApplication)`), so widget tests override both and never touch platform channels. Dependencies: `url_launcher` 6.3.3, `package_info_plus` 10.2.2; `assets/branding/icon.png` is declared in `pubspec.yaml` assets.
+
+## 4. Decisions summary (ADR 0001–0016)
 
 | # | Decision | ADR |
 |---|---|---|
@@ -181,10 +188,11 @@ Existing pending-config behaviour is unchanged: editing durations while a phase 
 | 0013 | Settings UX: `CupertinoTimerPicker` wheel sheets for durations (1..180 min) and sessions (2..8), language/theme segments, auto-start switch, Reset to defaults | `0013-settings-ux-wheel-picker.md` |
 | 0014 | Branding: `scripts/generate_icon.py` + `flutter_launcher_icons`, Khmer wordmark, Khmer launcher label (`values-km`), Khmer web title/manifest | `0014-branding-icon-and-wordmark.md` |
 | 0015 | Drop the screenshot checklist and video take from the docs (no image assets or capture instructions in the docs) | `0015-drop-screenshots-from-docs.md` |
+| 0016 | Release identity: version `1.2.0+2`; a Gradle hook on Flutter's `copyFlutterApksRelease` task publishes `peng-pao-<version>[-<abi>].apk` copies next to Flutter's `app-*.apk` (release only, no signing change); README/web author metadata; Settings About dialog (logo, `Peng Pao - <version>`, developer links) | `0016-release-identity-and-about.md` |
 
 ## 5. Testing
 
-75 tests, all passing (`flutter test`), across 11 test files. No golden or integration tests (ADR 0001).
+82 tests, all passing (`flutter test`), across 12 test files. No golden or integration tests (ADR 0001).
 
 ### 5.1 Timer engine — `test/core/timer/pomodoro_engine_test.dart` (20)
 
@@ -271,9 +279,9 @@ Existing pending-config behaviour is unchanged: editing durations while a phase 
 - `fallback delegates support km and load non-null values for km and en`
 - `fallback delegates load an English fallback for an unsupported locale`
 
-### 5.6 Widget tests (11)
+### 5.6 Widget tests (18)
 
-`test/features/settings/settings_screen_test.dart` (8):
+`test/features/settings/settings_screen_test.dart` (9):
 - `resetToDefaults keeps notifications, language and auto-start`
 - `language segments and auto-start switch update settings`
 - `theme segments update themeMode`
@@ -281,7 +289,16 @@ Existing pending-config behaviour is unchanged: editing durations while a phase 
 - `duration picker Done saves the wheel value`
 - `sessions picker Done saves the wheel value only`
 - `settings layout fits 320px at 1.5 text scale`
+- `About row opens the About dialog with the version line`
 - `Khmer settings fit 320px at 1.5 text scale with duration sheet`
+
+`test/features/settings/about_dialog_test.dart` (6):
+- `shows the version line from the overridden provider`
+- `shows the bundled app logo asset with a semantics label`
+- `each link opens the exact URI through the provider`
+- `Close dismisses the dialog`
+- `renders Khmer labels`
+- `fits 320px at 1.5 text scale in English and Khmer`
 
 `test/features/timer/timer_screen_test.dart` (3):
 - `wordmark renders in en at 320px and text scale 1.5`
@@ -295,7 +312,7 @@ No widget/golden tests for the Tasks and Stats screens, no integration test on a
 ## 6. Demo
 
 - Script only: `docs/demo.md`. The screenshot checklist and image assets were dropped (ADR 0015).
-- Sequence: launch (Khmer default, Khmer wordmark) → add and select a task → start focus → background the app → see the ticking chronometer notification on Android → phase ends with notification + chime → next phase idle by default (or auto-started if the switch is on) → task deletion keeps history → stats update → Settings tour (Language segments English/ខ្មែរ with Khmer default, Theme System/Light/Dark, Auto-start switch, wheel-picker duration/session sheets, Reset to defaults) → clear history → cold-start/away banner.
+- Sequence: launch (Khmer default, Khmer wordmark) → add and select a task → start focus → background the app → see the ticking chronometer notification on Android → phase ends with notification + chime → next phase idle by default (or auto-started if the switch is on) → task deletion keeps history → stats update → Settings tour (Language segments English/ខ្មែរ with Khmer default, Theme System/Light/Dark, Auto-start switch, wheel-picker duration/session sheets, Reset to defaults, About dialog with developer links, logo and version) → clear history → cold-start/away banner.
 
 ## 7. Limitations
 

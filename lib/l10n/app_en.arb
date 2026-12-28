@@ -87,6 +87,50 @@
   "settingsLanguageEnglish": "English",
   "settingsLanguageKhmer": "ខ្មែរ",
   "settingsAutoStart": "Auto-start next phase",
+  "settingsAbout": "About",
+  "@settingsAbout": {
+    "description": "Settings row label that opens the About dialog"
+  },
+  "aboutTitle": "About",
+  "@aboutTitle": {
+    "description": "Heading at the top of the About dialog"
+  },
+  "aboutDeveloper": "LILAY",
+  "@aboutDeveloper": {
+    "description": "Developer name shown in the About dialog"
+  },
+  "aboutGithubLabel": "GitHub",
+  "@aboutGithubLabel": {
+    "description": "Label for the GitHub link in the About dialog"
+  },
+  "aboutGithubHandle": "li-lay",
+  "@aboutGithubHandle": {
+    "description": "GitHub account name shown in the About dialog"
+  },
+  "aboutTelegramLabel": "Telegram",
+  "@aboutTelegramLabel": {
+    "description": "Label for the Telegram link in the About dialog"
+  },
+  "aboutTelegramHandle": "@ImLiLay",
+  "@aboutTelegramHandle": {
+    "description": "Telegram handle shown in the About dialog"
+  },
+  "aboutWebsiteLabel": "Website",
+  "@aboutWebsiteLabel": {
+    "description": "Label for the website link in the About dialog"
+  },
+  "aboutWebsiteHandle": "lilay.dev",
+  "@aboutWebsiteHandle": {
+    "description": "Website address shown in the About dialog"
+  },
+  "aboutLogoLabel": "Peng Pao app logo",
+  "@aboutLogoLabel": {
+    "description": "Accessibility label for the app logo in the About dialog"
+  },
+  "aboutClose": "Close",
+  "@aboutClose": {
+    "description": "Button that dismisses the About dialog"
+  },
   "minutesValue": "{minutes} min",
   "@minutesValue": {
     "placeholders": {

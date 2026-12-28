@@ -230,6 +230,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAutoStart => 'Auto-start next phase';
 
   @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get aboutTitle => 'About';
+
+  @override
+  String get aboutDeveloper => 'LILAY';
+
+  @override
+  String get aboutGithubLabel => 'GitHub';
+
+  @override
+  String get aboutGithubHandle => 'li-lay';
+
+  @override
+  String get aboutTelegramLabel => 'Telegram';
+
+  @override
+  String get aboutTelegramHandle => '@ImLiLay';
+
+  @override
+  String get aboutWebsiteLabel => 'Website';
+
+  @override
+  String get aboutWebsiteHandle => 'lilay.dev';
+
+  @override
+  String get aboutLogoLabel => 'Peng Pao app logo';
+
+  @override
+  String get aboutClose => 'Close';
+
+  @override
   String minutesValue(int minutes) {
     return '$minutes min';
   }

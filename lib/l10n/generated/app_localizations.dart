@@ -509,6 +509,72 @@ abstract class AppLocalizations {
   /// **'Auto-start next phase'**
   String get settingsAutoStart;
 
+  /// Settings row label that opens the About dialog
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// Heading at the top of the About dialog
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutTitle;
+
+  /// Developer name shown in the About dialog
+  ///
+  /// In en, this message translates to:
+  /// **'LILAY'**
+  String get aboutDeveloper;
+
+  /// Label for the GitHub link in the About dialog
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub'**
+  String get aboutGithubLabel;
+
+  /// GitHub account name shown in the About dialog
+  ///
+  /// In en, this message translates to:
+  /// **'li-lay'**
+  String get aboutGithubHandle;
+
+  /// Label for the Telegram link in the About dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram'**
+  String get aboutTelegramLabel;
+
+  /// Telegram handle shown in the About dialog
+  ///
+  /// In en, this message translates to:
+  /// **'@ImLiLay'**
+  String get aboutTelegramHandle;
+
+  /// Label for the website link in the About dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get aboutWebsiteLabel;
+
+  /// Website address shown in the About dialog
+  ///
+  /// In en, this message translates to:
+  /// **'lilay.dev'**
+  String get aboutWebsiteHandle;
+
+  /// Accessibility label for the app logo in the About dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Peng Pao app logo'**
+  String get aboutLogoLabel;
+
+  /// Button that dismisses the About dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get aboutClose;
+
   /// No description provided for @minutesValue.
   ///
   /// In en, this message translates to:

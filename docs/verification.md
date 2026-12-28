@@ -1,14 +1,20 @@
-# Verification — Peng Pao v1.1
+# Verification — Peng Pao v1.2
 
 What was checked, where, and what is still open. The split follows ADR 0008: the cloud box runs static checks, tests and the web build; LILAY builds and verifies on his Fedora machine and Android phone.
 
-Run date: 2026-12-28 (Asia/Phnom_Penh). Base commit: `91ffebc` (branch `fix/km-default-delegates`; the earlier v1.1 verification ran on `a372a95`).
+Run date: 2026-12-28 (Asia/Phnom_Penh). Base commit: `59a80db` (merge of `fix/km-default-delegates`); head `a1afa98` on `feat/about-and-release`, plus the review-fix commit `docs+chore: fix review findings on release identity and about dialog` (corrects the ADR 0016 summary, gates the APK-naming hook to release, tidies this file) — the earlier v1.1 verification ran on `a372a95`.
+
+### Release identity pass (v1.2, branch `feat/about-and-release`)
+
+- **Cloud-box results:** `flutter analyze` → **No issues found!**; `flutter test` → **82 tests, all passed**; `flutter build web --release` → `✓ Built build/web` (includes `assets/assets/branding/icon.png`).
+- **About dialog (Task 2):** Settings now ends with an **About** row opening `AboutAppDialog` (developer `LILAY`, GitHub/Telegram/Website link tiles via an injectable opener, centered logo `assets/branding/icon.png`, `Peng Pao - <version>` from `package_info_plus` behind `appVersionProvider`, **Close**), with en/km ARB keys and 7 new widget tests (6 in `about_dialog_test.dart`, 1 in `settings_screen_test.dart`) covering version line, logo asset, exact URIs, Close dismissal, Khmer labels and 320 px at text scale 1.5.
+- **Not run here:** no Android SDK on the cloud box, so the Gradle APK-naming hook in `android/app/build.gradle.kts` (`peng-pao-<version>-<abi>.apk` copies next to `app-<abi>-release.apk`) and `flutter build apk --release --split-per-abi` are **unverified until LILAY builds locally**.
 
 ### Changes re-verified in this pass
 
 - **Khmer is the default language** — `AppSettings` defaults `language` to `AppLanguage.km` in the constructor, in `AppSettings.defaults`, and for stored settings with a missing or unrecognised language; an explicit stored `en` stays English and `resetToDefaults` keeps the current language. `LocalNotificationService` also defaults to `AppLanguage.km`.
 - **km-proof localizations delegates** — `lib/l10n/delegates.dart` adds fallback wrappers for Material, Cupertino and Widgets localisations, appended after `GlobalMaterialLocalizations.delegates` in `PengPaoApp`. Each reports `isSupported` true for every locale and loads the SDK global translation for the exact locale when supported there, otherwise English (`const Locale('en')`), with `shouldReload` false. This prevents the "locale km is not supported by all of its localization delegates" warning and guarantees the app's Khmer strings even if the installed Flutter lacks the global km material/cupertino tables.
-- **Tests** — Khmer-default boot (assert Khmer strings, tap English, assert English), settings-repository fresh/corrupt/missing-language fallbacks to `km`, English notification test requests `language: en` explicitly, and new `test/l10n/delegates_test.dart` (2 tests) covering `isSupported` and non-null loads for `km`, `en` and an unsupported locale. 75 tests now pass.
+- **Tests** — Khmer-default boot (assert Khmer strings, tap English, assert English), settings-repository fresh/corrupt/missing-language fallbacks to `km`, English notification test requests `language: en` explicitly, and new `test/l10n/delegates_test.dart` (2 tests) covering `isSupported` and non-null loads for `km`, `en` and an unsupported locale. 82 tests now pass.
 
 ## Environment
 
@@ -22,7 +28,7 @@ Run date: 2026-12-28 (Asia/Phnom_Penh). Base commit: `91ffebc` (branch `fix/km-d
 |---|---|
 | `flutter pub get` | exit 0 — `Got dependencies!` (4 packages report newer versions outside constraints; no action) |
 | `flutter analyze` | exit 0 — **No issues found!** (ran in 12.5s) |
-| `flutter test` | exit 0 — **75 tests, all passed** (11 test files) |
+| `flutter test` | exit 0 — **82 tests, all passed** (12 test files) |
 | `flutter build web --release` | exit 0 — `✓ Built build/web` (250.4s, 44 MB) |
 
 ### `flutter pub get`
@@ -49,10 +55,10 @@ No issues found! (ran in 12.5s)
 ### `flutter test`
 
 ```text
-00:29 +75: All tests passed!
+00:39 +82: All tests passed!
 ```
 
-75 tests across:
+82 tests across:
 
 - `test/app_locale_test.dart` (1)
 - `test/core/db/session_repository_test.dart` (5)
@@ -60,13 +66,14 @@ No issues found! (ran in 12.5s)
 - `test/core/settings/settings_repository_test.dart` (9)
 - `test/core/timer/active_session_store_test.dart` (5)
 - `test/core/timer/pomodoro_engine_test.dart` (20)
-- `test/features/settings/settings_screen_test.dart` (8)
+- `test/features/settings/about_dialog_test.dart` (6)
+- `test/features/settings/settings_screen_test.dart` (9)
 - `test/features/timer/timer_controller_test.dart` (16)
 - `test/features/timer/timer_screen_test.dart` (3)
 - `test/l10n/delegates_test.dart` (2)
 - `test/l10n/l10n_test.dart` (4)
 
-These cover the timer engine (deadline math, pause/resume/reset, long-break cadence, clock jumping backwards, corrupt snapshot restore), the controller's overdue-completion paths (no duplicate alert), l10n notification text, per-phase notification ids across an auto-start chain (work end 1002, break end 1003), auto-start after natural completions in both directions (off = idle, skip and finishEarly never auto-start, user actions during completion awaits not clobbered), persistence and the settings/db repositories (including `language` and `autoStartNextPhase` round-trips, `km` as the default and fallback for missing/corrupt language, and corrupt-value fallbacks), the l10n helpers in en/km, the km-proof fallback delegates (`isSupported` true for km/en, non-null loads for km/en and an unsupported locale), a runtime language switch on the real app (Khmer default at boot → English via Settings, tab labels and the bilingual tab title), and widget tests for the Settings screen (language/theme segments, auto-start switch, wheel picker sheets with Cancel/Done and bounds, 320px at 1.5 text scale in en and km) and the Timer wordmark. They do not cover the Tasks/Stats screens, notification delivery or the Android manifests — that is what the manual checks below are for.
+These cover the timer engine (deadline math, pause/resume/reset, long-break cadence, clock jumping backwards, corrupt snapshot restore), the controller's overdue-completion paths (no duplicate alert), l10n notification text, per-phase notification ids across an auto-start chain (work end 1002, break end 1003), auto-start after natural completions in both directions (off = idle, skip and finishEarly never auto-start, user actions during completion awaits not clobbered), persistence and the settings/db repositories (including `language` and `autoStartNextPhase` round-trips, `km` as the default and fallback for missing/corrupt language, and corrupt-value fallbacks), the l10n helpers in en/km, the km-proof fallback delegates (`isSupported` true for km/en, non-null loads for km/en and an unsupported locale), a runtime language switch on the real app (Khmer default at boot → English via Settings, tab labels and the bilingual tab title), and widget tests for the Settings screen (language/theme segments, auto-start switch, wheel picker sheets with Cancel/Done and bounds, 320px at 1.5 text scale in en and km, About row opening the dialog), the About dialog (version line from the overridden `appVersionProvider`, logo asset and semantics label, each link's exact URI through the overridden opener, Close dismissal, Khmer labels, 320px at 1.5 text scale) and the Timer wordmark. They do not cover the Tasks/Stats screens, notification delivery, real browser launching or the Android manifests — that is what the manual checks below are for.
 
 ### `flutter build web --release`
 

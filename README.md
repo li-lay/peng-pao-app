@@ -12,6 +12,7 @@ A Flutter Pomodoro timer for Android and web. **peng-pao** (ប៉េងប៉�
 - English / Khmer, Khmer default
 - Optional auto-start for the next phase (both directions, off by default)
 - Wheel-picker settings, plus minimal black/white light and dark themes
+- About dialog in Settings with the developer's links, app logo and version
 
 ## Requirements
 
@@ -27,6 +28,14 @@ flutter run -d <android-device>
 flutter build web --release
 flutter analyze && flutter test
 ```
+
+## Author
+
+LILAY — [lilay.dev](https://lilay.dev) · [github.com/li-lay](https://github.com/li-lay) · Telegram [@ImLiLay](https://t.me/ImLiLay)
+
+## Release build
+
+Release APKs are built with `flutter build apk --release --split-per-abi`; alongside Flutter's own `app-<abi>-release.apk` files in `build/app/outputs/flutter-apk/`, Gradle also writes properly named copies: `peng-pao-1.2.0-arm64-v8a.apk`, `peng-pao-1.2.0-armeabi-v7a.apk` and `peng-pao-1.2.0-x86_64.apk` (an unsplit `flutter build apk --release` writes `peng-pao-1.2.0.apk`).
 
 ## Docs
 

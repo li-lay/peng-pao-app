@@ -231,6 +231,39 @@ class AppLocalizationsKm extends AppLocalizations {
   String get settingsAutoStart => 'ចាប់ផ្តើមដំណាក់កាលបន្ទាប់ដោយស្វ័យប្រវត្តិ';
 
   @override
+  String get settingsAbout => 'អំពី';
+
+  @override
+  String get aboutTitle => 'អំពី';
+
+  @override
+  String get aboutDeveloper => 'LILAY';
+
+  @override
+  String get aboutGithubLabel => 'GitHub';
+
+  @override
+  String get aboutGithubHandle => 'li-lay';
+
+  @override
+  String get aboutTelegramLabel => 'Telegram';
+
+  @override
+  String get aboutTelegramHandle => '@ImLiLay';
+
+  @override
+  String get aboutWebsiteLabel => 'គេហទំព័រ';
+
+  @override
+  String get aboutWebsiteHandle => 'lilay.dev';
+
+  @override
+  String get aboutLogoLabel => 'ឡូហ្គោកម្មវិធីប៉េងប៉ោះ';
+
+  @override
+  String get aboutClose => 'បិទ';
+
+  @override
   String minutesValue(int minutes) {
     return '$minutes នាទី';
   }
