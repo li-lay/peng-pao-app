@@ -12,6 +12,7 @@ A Flutter Pomodoro timer for Android and web. **peng-pao** (ប៉េងប៉�
 - English / Khmer, Khmer default
 - Optional auto-start for the next phase (both directions, off by default)
 - Wheel-picker settings, plus minimal black/white light and dark themes
+- About dialog in Settings with the developer's links, app logo and version
 
 ## Requirements
 

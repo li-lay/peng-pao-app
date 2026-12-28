@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:peng_pao_app/core/settings/app_settings.dart';
 import 'package:peng_pao_app/core/timer/phase_config.dart';
 import 'package:peng_pao_app/features/settings/settings_controller.dart';
+import 'package:peng_pao_app/features/settings/widgets/about_dialog.dart';
 import 'package:peng_pao_app/features/settings/widgets/duration_picker_sheet.dart';
 import 'package:peng_pao_app/l10n/l10n.dart';
 
@@ -174,6 +175,14 @@ class SettingsScreen extends ConsumerWidget {
                 onPressed: () => unawaited(controller.resetToDefaults()),
                 child: Text(l10n.settingsReset),
               ),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.info_outline),
+              title: Text(l10n.settingsAbout),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => unawaited(showAboutAppDialog(context)),
             ),
           ],
         ),
