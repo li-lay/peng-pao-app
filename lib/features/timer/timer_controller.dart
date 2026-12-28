@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:peng_pao_app/core/providers.dart';
 import 'package:peng_pao_app/core/timer/phase_completion.dart';
 import 'package:peng_pao_app/core/timer/phase_config.dart';
@@ -10,6 +11,8 @@ import 'package:peng_pao_app/core/timer/pomodoro_phase.dart';
 import 'package:peng_pao_app/core/timer/timer_state.dart';
 import 'package:peng_pao_app/features/settings/settings_controller.dart';
 import 'package:peng_pao_app/features/stats/stats_controller.dart';
+import 'package:peng_pao_app/l10n/generated/app_localizations.dart';
+import 'package:peng_pao_app/l10n/l10n.dart';
 
 final currentTaskIdProvider = NotifierProvider<CurrentTaskController, int?>(
   CurrentTaskController.new,
@@ -93,12 +96,8 @@ class TimerController extends Notifier<TimerState> {
     _stopTicker();
     final current = state;
     await _saveState(current);
-    await _safely(
-      () => ref.read(notificationServiceProvider).clearRunning(),
-    );
-    await _safely(
-      () => ref.read(notificationServiceProvider).cancelPhaseEnd(),
-    );
+    await _safely(() => ref.read(notificationServiceProvider).clearRunning());
+    await _safely(() => ref.read(notificationServiceProvider).cancelPhaseEnd());
   }
 
   Future<void> resume() async {
@@ -119,12 +118,8 @@ class TimerController extends Notifier<TimerState> {
     _stopTicker();
     _applyPendingConfigIfIdle();
     await _saveState(state);
-    await _safely(
-      () => ref.read(notificationServiceProvider).clearRunning(),
-    );
-    await _safely(
-      () => ref.read(notificationServiceProvider).cancelPhaseEnd(),
-    );
+    await _safely(() => ref.read(notificationServiceProvider).clearRunning());
+    await _safely(() => ref.read(notificationServiceProvider).cancelPhaseEnd());
   }
 
   Future<void> skip() async {
@@ -177,15 +172,17 @@ class TimerController extends Notifier<TimerState> {
     _applyPendingConfigIfIdle();
     final completedIdle = state;
     final generation = _generation;
-    await _safely(
-      () => ref.read(notificationServiceProvider).clearRunning(),
-    );
+    await _safely(() => ref.read(notificationServiceProvider).clearRunning());
     await _handleCompletion(
       completion,
       natural: natural,
       completedIdle: completedIdle,
       generation: generation,
     );
+    if (!natural) return;
+    if (!ref.read(settingsProvider).autoStartNextPhase) return;
+    if (!_isCompletionCurrent(generation, completedIdle)) return;
+    await start();
   }
 
   Future<void> _persistRunning() async {
@@ -199,16 +196,20 @@ class TimerController extends Notifier<TimerState> {
       return;
     }
 
+    final l10n = _l10n;
     await _safely(
-      () => ref.read(notificationServiceProvider).showRunning(
-        phaseLabel: current.phase.label,
-        deadlineAt: deadline,
-      ),
+      () => ref
+          .read(notificationServiceProvider)
+          .showRunning(
+            title: l10n.notificationRunningTitle(
+              l10n.phaseLabel(current.phase),
+            ),
+            body: l10n.notificationEndsAt(DateFormat.Hm().format(deadline)),
+            deadlineAt: deadline,
+          ),
     );
     if (state.status != TimerStatus.running || state.deadlineAt != deadline) {
-      await _safely(
-        () => ref.read(notificationServiceProvider).clearRunning(),
-      );
+      await _safely(() => ref.read(notificationServiceProvider).clearRunning());
       return;
     }
 
@@ -219,11 +220,14 @@ class TimerController extends Notifier<TimerState> {
       counted: true,
     ).phase;
     await _safely(
-      () => ref.read(notificationServiceProvider).schedulePhaseEnd(
-        at: deadline,
-        title: _phaseEndTitle(current.phase),
-        body: _nextPhaseHint(nextPhase),
-      ),
+      () => ref
+          .read(notificationServiceProvider)
+          .schedulePhaseEnd(
+            phase: current.phase,
+            at: deadline,
+            title: _phaseEndTitle(l10n, current.phase),
+            body: _nextPhaseHint(l10n, nextPhase),
+          ),
     );
     if (state.status != TimerStatus.running || state.deadlineAt != deadline) {
       await _safely(
@@ -237,9 +241,7 @@ class TimerController extends Notifier<TimerState> {
   }
 
   Future<void> _saveState(TimerState snapshot) async {
-    await _safely(
-      () => ref.read(activeSessionStoreProvider).save(snapshot),
-    );
+    await _safely(() => ref.read(activeSessionStoreProvider).save(snapshot));
   }
 
   void _onConfigChanged(PhaseConfig next) {
@@ -327,17 +329,19 @@ class TimerController extends Notifier<TimerState> {
           () => ref.read(notificationServiceProvider).cancelPhaseEnd(),
         );
         if (_isCompletionCurrent(generation, completedIdle)) {
+          final l10n = _l10n;
           await _safely(
-            () => ref.read(notificationServiceProvider).showPhaseEnd(
-              title: _phaseEndTitle(completion.phase),
-              body: _nextPhaseHint(nextPhase),
-            ),
+            () => ref
+                .read(notificationServiceProvider)
+                .showPhaseEnd(
+                  phase: completion.phase,
+                  title: _phaseEndTitle(l10n, completion.phase),
+                  body: _nextPhaseHint(l10n, nextPhase),
+                ),
           );
         }
       }
-      await _safely(
-        () => ref.read(chimePlayerProvider).play(),
-      );
+      await _safely(() => ref.read(chimePlayerProvider).play());
     }
     ref.read(sessionsRevisionProvider.notifier).bump();
   }
@@ -358,12 +362,15 @@ class TimerController extends Notifier<TimerState> {
     }
   }
 
-  static String _phaseEndTitle(PomodoroPhase phase) =>
-      phase == PomodoroPhase.work ? 'Focus finished' : 'Break finished';
+  AppLocalizations get _l10n => l10nFor(ref.read(settingsProvider).language);
 
-  static String _nextPhaseHint(PomodoroPhase nextPhase) => switch (nextPhase) {
-    PomodoroPhase.work => 'Time to focus.',
-    PomodoroPhase.shortBreak => 'Time for a short break.',
-    PomodoroPhase.longBreak => 'Time for a long break.',
-  };
+  static String _phaseEndTitle(AppLocalizations l10n, PomodoroPhase phase) =>
+      phase == PomodoroPhase.work
+      ? l10n.notificationFocusFinished
+      : l10n.notificationBreakFinished;
+
+  static String _nextPhaseHint(
+    AppLocalizations l10n,
+    PomodoroPhase nextPhase,
+  ) => l10n.notificationNextPhase(nextPhase.name);
 }

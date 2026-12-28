@@ -1,8 +1,8 @@
-# Verification — Peng Pao v1
+# Verification — Peng Pao v1.1
 
 What was checked, where, and what is still open. The split follows ADR 0008: the cloud box runs static checks, tests and the web build; LILAY builds and verifies on his Fedora machine and Android phone.
 
-Run date: 2026-12-27 (Asia/Phnom_Penh). Base commit: `64696ce`.
+Run date: 2026-12-27 (Asia/Phnom_Penh). Base commit: `a372a95`.
 
 ## Environment
 
@@ -14,46 +14,52 @@ Run date: 2026-12-27 (Asia/Phnom_Penh). Base commit: `64696ce`.
 
 | Command | Result |
 |---|---|
-| `flutter pub get` | exit 0 — `Got dependencies!` (2 packages report newer versions outside constraints; no action) |
-| `flutter analyze` | exit 0 — **No issues found!** (ran in 5.7s) |
-| `flutter test` | exit 0 — **41 tests, all passed** (6 test files) |
-| `flutter build web --release` | exit 0 — `✓ Built build/web` (231.5s, 43 MB) |
+| `flutter pub get` | exit 0 — `Got dependencies!` (4 packages report newer versions outside constraints; no action) |
+| `flutter analyze` | exit 0 — **No issues found!** (ran in 6.0s) |
+| `flutter test` | exit 0 — **73 tests, all passed** (10 test files) |
+| `flutter build web --release` | exit 0 — `✓ Built build/web` (207.6s, 44 MB) |
 
 ### `flutter pub get`
 
 ```text
 Resolving dependencies...
 Downloading packages...
+  cli_util 0.4.2 (0.6.2 available)
+  jni_util 1.0.0 (1.0.1 available)
   material_color_utilities 0.13.0 (0.13.1 available)
   test_api 0.7.14 (0.7.16 available)
 Got dependencies!
-2 packages have newer versions incompatible with dependency constraints.
+4 packages have newer versions incompatible with dependency constraints.
 Try `flutter pub outdated` for more information.
 ```
 
 ### `flutter analyze`
 
 ```text
-Analyzing peng-pao-docs-report...
-No issues found! (ran in 5.7s)
+Analyzing peng-pao-feat-v11...
+No issues found! (ran in 6.0s)
 ```
 
 ### `flutter test`
 
 ```text
-00:29 +41: All tests passed!
+00:20 +73: All tests passed!
 ```
 
-41 tests across:
+73 tests across:
 
-- `test/core/db/session_repository_test.dart`
-- `test/core/db/task_repository_test.dart`
-- `test/core/settings/settings_repository_test.dart`
-- `test/core/timer/active_session_store_test.dart`
-- `test/core/timer/pomodoro_engine_test.dart`
-- `test/features/timer/timer_controller_test.dart`
+- `test/app_locale_test.dart` (1)
+- `test/core/db/session_repository_test.dart` (5)
+- `test/core/db/task_repository_test.dart` (2)
+- `test/core/settings/settings_repository_test.dart` (9)
+- `test/core/timer/active_session_store_test.dart` (5)
+- `test/core/timer/pomodoro_engine_test.dart` (20)
+- `test/features/settings/settings_screen_test.dart` (8)
+- `test/features/timer/timer_controller_test.dart` (16)
+- `test/features/timer/timer_screen_test.dart` (3)
+- `test/l10n/l10n_test.dart` (4)
 
-These cover the timer engine (deadline math, pause/resume/reset, long-break cadence, clock jumping backwards, corrupt snapshot restore), the controller's overdue-completion paths (no duplicate alert), persistence and the settings/db repositories. They do not cover widgets, notifications or the Android manifests — that is what the manual checks below are for.
+These cover the timer engine (deadline math, pause/resume/reset, long-break cadence, clock jumping backwards, corrupt snapshot restore), the controller's overdue-completion paths (no duplicate alert), l10n notification text, per-phase notification ids across an auto-start chain (work end 1002, break end 1003), auto-start after natural completions in both directions (off = idle, skip and finishEarly never auto-start, user actions during completion awaits not clobbered), persistence and the settings/db repositories (including `language` and `autoStartNextPhase` round-trips and corrupt-value fallbacks), the l10n helpers in en/km, a runtime language switch on the real app (English → Khmer tab labels and the bilingual tab title), and widget tests for the Settings screen (language/theme segments, auto-start switch, wheel picker sheets with Cancel/Done and bounds, 320px at 1.5 text scale in en and km) and the Timer wordmark. They do not cover the Tasks/Stats screens, notification delivery or the Android manifests — that is what the manual checks below are for.
 
 ### `flutter build web --release`
 
@@ -61,12 +67,12 @@ These cover the timer engine (deadline math, pause/resume/reset, long-break cade
 Compiling lib/main.dart for the Web...
 Wasm dry run succeeded. Consider building and testing your application with the `--wasm` flag.
 Font asset "CupertinoIcons.ttf" was tree-shaken, reducing it from 257628 to 844 bytes (99.7% reduction).
-Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 3168 bytes (99.8% reduction).
-Compiling lib/main.dart for the Web...                            231.5s
+Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 3184 bytes (99.8% reduction).
+Compiling lib/main.dart for the Web...                            207.6s
 ✓ Built build/web
 ```
 
-Output: `build/web/` (index.html, `flutter_bootstrap.js`, `main.dart.js`, `canvaskit/`, `drift_worker.dart.js`, assets). The `--wasm` dry-run note is informational.
+Output: `build/web/` (index.html, `flutter_bootstrap.js`, `main.dart.js`, `canvaskit/`, `drift_worker.dart.js`, `sqlite3.wasm`, assets). The `--wasm` dry-run note is informational. The bundle includes `assets/assets/fonts/NotoSansKhmer.ttf` (359 788 bytes) and `index.html` carries `<title>ប៉េងប៉ោះ · Peng Pao</title>`; `manifest.json` `name`/`short_name` are `ប៉េងប៉ោះ`.
 
 ## Browser smoke test — not run here
 
@@ -77,25 +83,29 @@ BLOCKED: browser_exec runs arbitrary local Python ... This turn was started by a
 background delegation's result, not by a user present to approve it.
 ```
 
-So the smoke-test script in `docs/demo.md` (phone frame on a dark page, start → arc animates and counts down, pause/resume/reset, 1-minute phase → chime + in-tab notification + stats row, mid-session reload → away summary, refresh persistence) and the five `web-*.png` screenshots are **still open**. Nothing was faked: `docs/screenshots/` contains only `.gitkeep`; `README.md` links the five `web-*.png` files ahead of their being captured. The server was stopped after the attempt. Per the Task 13 ruling the controller runs this pass in a user turn and commits the screenshots separately.
+So the manual web pass described in `docs/demo.md` (phone frame on a dark page, start → arc animates and counts down, pause/resume/reset, 1-minute phase → chime + in-tab notification + stats row, mid-session reload → away summary, refresh persistence, Language switch to ខ្មែរ with Khmer glyphs rendered from the bundled font, wheel picker sheets) is **still open**. Nothing was faked. The server was stopped after the attempt. The controller runs this pass in a user turn.
 
 ## What only LILAY can verify
 
 ### On Fedora (build and install)
 
 - [ ] **Android SDK platform 37 is installed** (`compileSdk = 37`, `minSdk = 24`, core library desugaring — ADR 0010). `flutter doctor -v` shows the platform; if not, `sdkmanager "platforms;android-37"` and accept licences. This is the most likely first-run failure on a fresh machine.
-- [ ] `flutter pub get` then `flutter build apk --debug` (or `flutter run -d <android-device>`) succeeds; the APK installs as **Peng Pao** (`dev.lilay.peng_pao_app`), portrait only.
-- [ ] `flutter run -d chrome` (or serve `build/web`) works on his machine — covers the browser smoke test and the five `web-*.png` shots if the controller pass has not happened.
+- [ ] `flutter pub get` then `flutter build apk --debug` (or `flutter run -d <android-device>`) succeeds; the APK installs as **Peng Pao** (`dev.lilay.peng_pao_app`) with the generated tomato-ring icon, portrait only.
+- [ ] `flutter run -d chrome` (or serve `build/web`) works on his machine — covers the browser smoke test.
+- [ ] Optional: `python3 scripts/generate_icon.py` (needs Pillow) and `dart run flutter_launcher_icons` reproduce `assets/branding/*.png`, the Android mipmaps/adaptive icon, and `web/icons/*` / `favicon.png`; the generated files are committed so this is only needed when the icon changes.
 
 ### On the Android phone (behaviour)
 
-- [ ] **Permissions**: on first **Start**, the in-app **Enable notifications** rationale dialog appears with **Allow / Not now**; choosing Allow triggers the system `POST_NOTIFICATIONS` prompt. The app also declares `SCHEDULE_EXACT_ALARM` — confirm the exact-alarm prompt/flow appears and that allowing it does not crash; denying both still lets a session run without alerts.
-- [ ] **Chronometer notification**: start a focus session and press Home — the ongoing notification title reads `<Phase> running` (e.g. `Focus running`) and counts down natively every second (chronometer countdown, ADR 0005); returning to the app shows the same remaining time.
-- [ ] **One alert per phase end**: let a 1-minute work phase finish with the app open, and again with the app in the background — exactly one end notification (and one chime) per phase end, no duplicates, and the next phase sits **idle** (no auto-start).
-- [ ] **Killed mid-session, relaunched later**: start a focus phase, swipe the app away, wait past the deadline, relaunch — exactly one session recorded with `endedAt == deadlineAt` and outcome **Completed**, the banner reads "**Focus (25m) finished at HH:MM while you were away.**", the next phase is **Short break** idle, and relaunching a second time records nothing new. (Also check the end notification still arrives after the app was swiped away.)
-- [ ] **Long-break cadence survives restart**: complete enough work sessions to reach the long break (or set **Sessions before long break** to 2 in Settings), kill and relaunch in the middle of a cycle — the work-session counter is preserved, the next work phase shows the right "of N" chip, and the long break arrives on schedule; it is not reset by a restart.
+- [ ] **Permissions**: on first **Start**, the in-app **Enable notifications** rationale dialog appears with **Not now / Allow**; choosing Allow triggers the system `POST_NOTIFICATIONS` prompt. The app also declares `SCHEDULE_EXACT_ALARM` — confirm the exact-alarm prompt/flow appears and that allowing it does not crash; denying both still lets a session run without alerts.
+- [ ] **Chronometer notification**: start a focus session and press Home — the ongoing notification title reads `<Phase> running` (e.g. `Focus running`), body `Ends at HH:MM`, and counts down natively every second (chronometer countdown, ADR 0005); returning to the app shows the same remaining time.
+- [ ] **One alert per phase end**: let a 1-minute work phase finish with the app open, and again with the app in the background — exactly one end notification (and one chime) per phase end, no duplicates, and with **Auto-start next phase** off the next phase sits **idle**.
+- [ ] **Auto-start next phase**: turn the switch on in **Settings**. A natural work completion starts the short break running immediately; a natural break completion starts the next work phase running (both directions, long break included); exactly one session is recorded and no duplicate end alert/chime fires per phase. **Skip** and **Finish early** stay idle and never auto-start. Turn the switch off and confirm the v1 behaviour returns.
+- [ ] **Killed mid-session, relaunched later**: start a focus phase, swipe the app away, wait past the deadline, relaunch — exactly one session recorded with `endedAt == deadlineAt` and outcome **Completed**, the banner reads "**Focus (25m) finished at HH:MM while you were away.**", the next phase is **Short break** idle (unless auto-start is on), and relaunching a second time records nothing new. (Also check the end notification still arrives after the app was swiped away.)
+- [ ] **Long-break cadence survives restart**: complete enough work sessions to reach the long break (or set **Sessions before long break** to 2 via the wheel in Settings), kill and relaunch in the middle of a cycle — the work-session counter is preserved, the next work phase shows the right "of N" chip, and the long break arrives on schedule; it is not reset by a restart.
 - [ ] **Tasks/stats on device**: add a task, select it, finish a session, delete the task — the session row stays with its link cleared; **Stats** shows the summary and the recent entry; **Clear history** asks `Clear history? / This deletes all recorded sessions.` and empties sessions while keeping tasks.
-- [ ] Capture the two Android screenshots for `docs/demo.md`: `android-notification-running.png` (shade during a running focus session) and `android-notification-done.png` (shade after the phase end).
+- [ ] **Localisation + Khmer font**: switch **Language** to **ខ្មែរ** in **Settings** — the whole UI (tabs, chips, dialogs, Cancel/Done, stats plural text, notification titles/bodies) switches immediately with no restart and Khmer renders cleanly (bundled Noto Sans Khmer, no tofu); switch back to **English** and confirm it switches back. With the device locale set to Khmer, the launcher label reads **ប៉េងប៉ោះ** (`values-km/strings.xml`).
+- [ ] **Settings wheel picker**: tap each duration row — the sheet title matches the row, the hour/minute wheel opens at the current value, **Cancel** leaves the value untouched, **Done** saves within 1..180 min; the sessions sheet lists **2 sessions**..**8 sessions** and saves within 2..8. Editing during a running phase does not alter the running phase. **Reset to defaults** resets durations and theme only and keeps language, auto-start and notification-prompt state.
+- [ ] **Branding**: home-screen icon shows the tomato-ring mark (adaptive icon on API 26+), portrait only.
 
 ### On the web build
 
@@ -104,15 +114,19 @@ So the smoke-test script in `docs/demo.md` (phone frame on a dark page, start �
 - [ ] **Chime** plays at phase end (and only if the tab is open/focused, since web has no scheduled notification); an in-tab notification fires if permission was granted.
 - [ ] **Refresh persistence**: start a session, reload the page — the running session is restored from the persisted deadline with the correct remaining time; reload after the deadline passes shows the away summary and records the session once.
 - [ ] **Clear history** works and survives a reload (drift on web via `drift_worker.dart.js`).
-- [ ] Phone frame on a dark page, four tabs (Timer / Tasks / Stats / Settings), arc animation and theme switch all behave as in `docs/demo.md`.
+- [ ] **Khmer on web**: switch **Language** to **ខ្មែរ** — CanvasKit does not use system fonts, so confirm every screen, the Settings wheel sheet (Cancel/Done) and the stats strings render Khmer glyphs from the bundled `NotoSansKhmer.ttf` with no tofu; the tab title reads `ប៉េងប៉ោះ · Peng Pao` in both languages; switch back to English.
+- [ ] **Auto-start on web**: with **Auto-start next phase** on, a natural phase end chains into the next running phase with its own chime/notification; **Skip** / **Finish early** stay idle.
+- [ ] **Settings wheel sheets on web**: duration rows open the two-wheel hm picker, **Sessions before long break** opens the 2..8 wheel, Cancel/Done behave as on Android, layout holds at phone width.
+- [ ] Phone frame on a dark page, four tabs (Timer / Tasks / Stats / Settings), arc animation and the System/Light/Dark theme segments all behave as in `docs/demo.md`.
 
 ## Known risks
 
 - **`sqlite3` native asset in tests** — the db tests rely on the native-asset `sqlite3` library the cloud box resolved; a machine that fails to resolve it will fail the db tests before any app code runs. `flutter pub get` output is the first thing to check if a fresh checkout fails `flutter test`.
 - **Web notification permission** — the browser only lets the app ask for notification permission inside the Start tap; if it is denied or dismissed, alerts stay off for that origin until reset in browser settings. The timer itself still runs.
-- **On-device notification behaviour cannot be exercised on the box** — the chronometer countdown, exact-alarm scheduling and post-swipe end notification are unverified until LILAY's phone run.
+- **Khmer on web depends on the bundled font** — CanvasKit does not fall back to system fonts; Khmer glyphs render because `NotoSansKhmer` is listed in `fontFamilyFallback` in both themes and `assets/fonts/NotoSansKhmer.ttf` is bundled (confirmed present in `build/web`). Removing the fallback or the asset would bring back tofu.
+- **On-device notification behaviour cannot be exercised on the box** — the chronometer countdown, exact-alarm scheduling, post-swipe end notification and auto-start chaining on Android are unverified until LILAY's phone run.
 
 ## Follow-ups
 
-- Controller: run the browser smoke test and save the five `web-*.png` screenshots (filenames fixed in `docs/demo.md`).
-- LILAY: capture the two `android-*.png` screenshots and tick the checklist above on his Fedora machine and phone.
+- Controller: run the browser smoke test (including the English ↔ Khmer switch) in a user turn.
+- LILAY: tick the checklist above on his Fedora machine and phone.

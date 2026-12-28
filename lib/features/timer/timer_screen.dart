@@ -11,6 +11,7 @@ import 'package:peng_pao_app/features/settings/settings_controller.dart';
 import 'package:peng_pao_app/features/tasks/tasks_controller.dart';
 import 'package:peng_pao_app/features/timer/timer_controller.dart';
 import 'package:peng_pao_app/features/timer/widgets/progress_arc.dart';
+import 'package:peng_pao_app/l10n/l10n.dart';
 
 class TimerScreen extends ConsumerWidget {
   const TimerScreen({super.key});
@@ -28,6 +29,8 @@ class TimerScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
+              _Wordmark(),
+              const SizedBox(height: 8),
               if (awaySummary != null) ...[
                 _AwayBanner(completion: awaySummary),
                 const SizedBox(height: 12),
@@ -66,10 +69,10 @@ class TimerScreen extends ConsumerWidget {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      state.phase.label,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.titleMedium,
+                                      context.l10n.phaseLabel(state.phase),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
                                     ),
                                     if (currentTask != null) ...[
                                       const SizedBox(height: 8),
@@ -78,9 +81,9 @@ class TimerScreen extends ConsumerWidget {
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         textAlign: TextAlign.center,
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.bodyMedium,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium,
                                       ),
                                     ],
                                   ],
@@ -114,6 +117,36 @@ class TimerScreen extends ConsumerWidget {
   }
 }
 
+class _Wordmark extends StatelessWidget {
+  const _Wordmark();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            l10n.brandWordmark,
+            maxLines: 1,
+            style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          l10n.brandSubtitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
 class _AwayBanner extends ConsumerWidget {
   const _AwayBanner({required this.completion});
 
@@ -121,10 +154,13 @@ class _AwayBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final time = _formatTimeOfDay(completion.endedAt);
-    final message =
-        '${completion.phase.label} (${formatFocus(completion.planned)}) '
-        'finished at $time while you were away.';
+    final message = l10n.awayBanner(
+      l10n.phaseLabel(completion.phase),
+      l10n.focusDuration(completion.planned),
+      time,
+    );
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -133,7 +169,7 @@ class _AwayBanner extends ConsumerWidget {
           children: [
             Expanded(child: Text(message)),
             IconButton(
-              tooltip: 'Dismiss',
+              tooltip: l10n.awayDismiss,
               icon: const Icon(Icons.close),
               onPressed: ref.read(awaySummaryProvider.notifier).dismiss,
             ),
@@ -158,13 +194,12 @@ class _PhaseRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final phaseLabel = l10n.phaseLabel(state.phase);
     final cycle = state.phase == PomodoroPhase.work
-        ? ' · ${state.completedWorkSessions + 1} of '
-            '${config.sessionsBeforeLongBreak}'
+        ? ' · ${l10n.cycleChip(state.completedWorkSessions + 1, config.sessionsBeforeLongBreak)}'
         : '';
-    return Center(
-      child: Chip(label: Text('${state.phase.label}$cycle')),
-    );
+    return Center(child: Chip(label: Text('$phaseLabel$cycle')));
   }
 }
 
@@ -175,17 +210,18 @@ class _Controls extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final controller = ref.read(timerControllerProvider.notifier);
     final idle = state.status == TimerStatus.idle;
     final label = switch (state.status) {
-      TimerStatus.idle => 'Start',
-      TimerStatus.running => 'Pause',
-      TimerStatus.paused => 'Resume',
+      TimerStatus.idle => l10n.timerStart,
+      TimerStatus.running => l10n.timerPause,
+      TimerStatus.paused => l10n.timerResume,
     };
     final semanticsLabel = switch (state.status) {
-      TimerStatus.idle => 'Start focus timer',
-      TimerStatus.running => 'Pause timer',
-      TimerStatus.paused => 'Resume timer',
+      TimerStatus.idle => l10n.semanticsStartTimer,
+      TimerStatus.running => l10n.semanticsPauseTimer,
+      TimerStatus.paused => l10n.semanticsResumeTimer,
     };
 
     return Padding(
@@ -196,7 +232,7 @@ class _Controls extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              tooltip: 'Reset',
+              tooltip: l10n.timerReset,
               icon: const Icon(Icons.restart_alt),
               onPressed: controller.reset,
             ),
@@ -213,13 +249,13 @@ class _Controls extends ConsumerWidget {
             ),
             const SizedBox(width: 8),
             IconButton(
-              tooltip: 'Skip',
+              tooltip: l10n.timerSkip,
               icon: const Icon(Icons.skip_next),
               onPressed: controller.skip,
             ),
             const SizedBox(width: 8),
             IconButton(
-              tooltip: 'Finish early',
+              tooltip: l10n.timerFinishEarly,
               icon: const Icon(Icons.flag_outlined),
               onPressed: idle ? null : controller.finishEarly,
             ),
@@ -247,22 +283,23 @@ class _Controls extends ConsumerWidget {
     if (!settings.notificationsPrompted) {
       final allow = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Enable notifications'),
-          content: const Text(
-            'Allow notifications so Peng Pao can tell you when a phase ends.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Not now'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Allow'),
-            ),
-          ],
-        ),
+        builder: (dialogContext) {
+          final l10n = dialogContext.l10n;
+          return AlertDialog(
+            title: Text(l10n.rationaleTitle),
+            content: Text(l10n.rationaleBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n.rationaleNotNow),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.rationaleAllow),
+              ),
+            ],
+          );
+        },
       );
       if (allow == null) return;
       if (!context.mounted) return;

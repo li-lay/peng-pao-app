@@ -1,42 +1,30 @@
-# Peng Pao v1 — Demo Script and Screenshot Checklist
+# Peng Pao v1.1 — Demo Script
 
-For the course demo (report + demo are graded, ADR 0001). Two runs are worth rehearsing: **Android** (shows the notifications) and **web** (shows the layout, screenshots).
+For the course demo (report + demo are graded, ADR 0001). Two runs are worth rehearsing: **Android** (shows the notifications) and **web** (shows the layout).
 
 ## Setup
 
 - **Android:** `flutter run -d <android-device>` on LILAY's phone. Needs Android SDK platform 37; the build is verified on his machine, not the cloud box (ADR 0010).
 - **Web:** `flutter run -d chrome`, or `flutter build web --release` and serve `build/web/` locally (ADR 0006). Mobile-shaped column inside a phone shell.
-- **Short demo durations:** to avoid waiting 25 minutes, open **Settings → Durations → Work** and step it down to `1 min` (durations clamp 1..180 min). After the demo, tap **Reset to defaults**. For the screenshots use the default 25/5/15 so the timer reads `25:00`.
-- Accept the notification permission on the first Start (**Enable notifications → Allow**). Denied permission still runs the timer, without alerts.
+- **Short demo durations:** to avoid waiting 25 minutes, open **Settings**, tap the **Work** row (`25 min`), drag the clock-style wheel in the sheet to `1 min`, and tap **Done** (durations clamp 1..180 min). After the demo, tap **Reset to defaults**. For the demo use the default 25/5/15 so the timer reads `25:00`.
+- **Auto-start:** **Auto-start next phase** is off by default (ADR 0012). Leave it off for the standard idle-between-phases flow, or turn it on in **Settings** to show the next phase starting automatically after a natural completion.
+- Accept the notification permission on the first Start (the **Enable notifications** dialog → **Allow**). Denied permission still runs the timer, without alerts.
 
 ## Demo script
 
-1. **Launch** — the app opens on the **Timer** tab. Bottom navigation reads **Timer / Tasks / Stats / Settings**. The timer chip shows **Focus · 1 of 4**, the clock reads `25:00`, the primary button reads **Start** (semantics label "Start focus timer").
+1. **Launch** — the app opens on the **Timer** tab. The header shows the Khmer wordmark `ប៉េងប៉ោះ` with `Peng Pao` under it. Bottom navigation reads **Timer / Tasks / Stats / Settings**. The timer chip shows **Focus · 1 of 4**, the clock reads `25:00`, the primary button reads **Start** (semantics label "Start focus timer"); the Reset, Skip and Finish early icon buttons sit beside it.
 2. **Add a task and select it** — go to **Tasks**. An empty list shows **No tasks yet**. Tap **Add task**, type a title in the **Task title** field, tap **Add**. A new task starts unselected; tap the task row to select it as the focus task (it highlights with a focus icon and its title appears under the clock on **Timer**); tap it again to deselect.
-3. **Start focus** — back on **Timer**, tap **Start**. On the first start Android shows the **Enable notifications** rationale dialog with **Allow / Not now**; choose **Allow**. The button changes to **Pause**; the status chip stays **Focus · 1 of 4**; the arc starts filling.
-4. **Background the app** — press Home (or switch to another app) with the session running. On Android the **ongoing notification** stays in the shade and counts down natively every second (chronometer countdown, ADR 0005). Return to the app: the remaining time matches the notification because both derive from the same persisted deadline, not from ticks (ADR 0002).
-5. **Let the phase finish** — at the deadline Android posts the separate end notification and the app plays the chime. On web there is no running notification or scheduling: with the tab focused/open, an in-tab notification + chime fire at phase end (if permission was granted from the Start gesture).
-6. **See the next phase** — the timer lands on **Short break** (`05:00`) and waits **idle**; the button reads **Start**, not auto-started (ADR 0009). The chip now reads **Short break**. After four completed work sessions the next break is **Long break** (`15:00`) and the work chip cycles back to **Focus · 1 of 4**.
+3. **Start focus** — back on **Timer**, tap **Start**. On the first start the **Enable notifications** dialog appears (body: "Allow notifications so Peng Pao can tell you when a phase ends.") with **Not now / Allow**; choose **Allow** and accept the system/browser prompt. The button changes to **Pause**; the status chip stays **Focus · 1 of 4**; the arc starts filling.
+4. **Background the app** — press Home (or switch to another app) with the session running. On Android the **ongoing notification** stays in the shade and counts down natively every second (chronometer countdown, ADR 0005): title `Focus running`, body `Ends at HH:MM`. Return to the app: the remaining time matches the notification because both derive from the same persisted deadline, not from ticks (ADR 0002).
+5. **Let the phase finish** — at the deadline Android posts the separate end notification (`Focus finished` / `Time for a short break.`) and the app plays the chime. On web there is no running notification or scheduling: with the tab focused/open, an in-tab notification + chime fire at phase end (if permission was granted from the Start gesture).
+6. **See the next phase** — the timer lands on **Short break** (`05:00`). With **Auto-start next phase** off (default) it waits **idle** and the button reads **Start**, not auto-started. With **Auto-start next phase** on, a natural completion starts the next phase running immediately in both directions (work → break and break → work, long break included); skipping or finishing early never auto-starts. The chip now reads **Short break**. After four completed work sessions the next break is **Long break** (`15:00`) and the work chip cycles back to **Focus · 1 of 4**.
 7. **See the session recorded** — the finished focus session is linked to the selected task. Delete that task on **Tasks** (**Delete task**): the session row stays in history with the link cleared (no crash, no lost history).
-8. **Stats update** — open **Stats**. **Today** and **Last 7 days** cards show the session count and focus time (e.g. `1 session · 25m`), the 7-day bar chart shows today's bar, and **Recent sessions** lists the entry (`Focus · 25m · Completed`, or `Completed early` / `Skipped`). An empty history shows **No sessions yet**.
-9. **Theme switch** — open **Settings → Theme** and switch **Dark → Light → System**. The whole app (including the phone shell page on web) follows. Optional: change **Work / Short break / Long break / Sessions before long break** with the − / + controls, then **Reset to defaults** to return to 25/5/15 and 4.
+8. **Stats update** — open **Stats**. **Today** and **Last 7 days** cards show the session count (**1 session** / **N sessions**) and focus time (e.g. `1 session · 25m`), the 7-day bar chart shows today's bar, and **Recent sessions** lists the entry (`Focus · 25m · Completed`, or **Completed early** / **Skipped**). An empty history shows **No sessions yet**.
+9. **Settings tour** — open **Settings**:
+   - **Language** — segments **English | ខ្មែរ**. Tapping **ខ្មែរ** switches the whole app (tabs, dialogs, cancel/done buttons, notifications) immediately, with no restart; Khmer text renders through the bundled Noto Sans Khmer font. Tap **English** to switch back.
+   - **Theme** — segments **System | Light | Dark**. Pick **Dark → Light → System**; the whole app (including the phone shell page on web) follows.
+   - **Auto-start next phase** — a switch, off by default; turn it on to chain natural completions, then off again for the idle flow.
+   - **Durations** — tappable rows showing the current values: **Work** `25 min`, **Short break** `5 min`, **Long break** `15 min`, **Sessions before long break** `4 sessions`. Tapping a duration row opens a bottom sheet titled with the row name (e.g. **Work**) holding a clock-style hour/minute wheel (**CupertinoTimerPicker**) with **Cancel / Done**: drag the wheel to e.g. `1 min` and tap **Done** to save; **Cancel** leaves the value untouched. The sessions row opens a wheel of **2 sessions** … **8 sessions** with the same **Cancel / Done** actions. A running phase is never altered by an edit.
+   - **Reset to defaults** — returns the durations and theme to defaults (25/5/15, 4 sessions, System), keeping the language, the auto-start setting and the notification-prompt state.
 10. **Clear history (optional)** — **Stats → Clear history** opens the confirm dialog **Clear history? / This deletes all recorded sessions.** with **Cancel** and **Clear**. **Clear** empties sessions and keeps tasks.
-11. **Cold-start / away case (optional, Android)** — start a focus session, kill the app, wait past the deadline, relaunch. Exactly one session is recorded with `endedAt == deadlineAt` and outcome **Completed**, the next phase is **Short break** idle, and a dismissable banner reads "**Focus (25m) finished at HH:MM while you were away.**" with a **Dismiss** action. Relaunching again records nothing new.
-
-## Screenshot checklist
-
-Save to `docs/screenshots/` with these exact filenames; `README.md` links them. The five `web-*` shots are captured on the web build at the default 25/5/15; the two `android-*` shots are captured on LILAY's phone.
-
-| File | Screen / state | How to capture | Who / status |
-|---|---|---|---|
-| `web-timer-idle.png` | Timer tab, **Focus · 1 of 4**, `25:00`, **Start**, arc empty | Fresh web build, nothing started | web capture (Task 13) |
-| `web-timer-running.png` | Timer tab mid-focus, **Pause** button, arc partially filled, a selected task visible | Start a session, capture after ~1–2 min (not at `25:00`) | web capture (Task 13) |
-| `web-tasks.png` | Tasks tab with 2–3 tasks, one **selected** (focus icon) and one ticked done | Add tasks on **Tasks** | web capture (Task 13) |
-| `web-stats.png` | Stats tab with at least one recorded session: **Today** / **Last 7 days** cards, bar chart, **Recent sessions** | Finish or **Finish early** one focus session first | web capture (Task 13) |
-| `web-settings.png` | Settings tab showing **Theme**, **Durations** rows and **Reset to defaults** | Settings tab, defaults | web capture (Task 13) |
-| `android-notification-running.png` | Android notification shade while a focus session runs: ongoing chronometer notification counting down | Start on the phone, pull down the shade | LILAY on device |
-| `android-notification-done.png` | Android shade after the phase ended: end-of-phase notification (plus the chime is heard, not shown) | Let a 1-minute work phase finish, pull down the shade | LILAY on device |
-
-Screenshot notes:
-- The five `web-*.png` files are placeholders in `README.md` until they are committed; the two `android-*.png` files cannot be captured without a device and stay on this checklist for LILAY.
-- Keep the page background visible around the phone shell for the web shots so the mobile-shaped framing is obvious (ADR 0006).
+11. **Cold-start / away case (optional, Android)** — start a focus session, kill the app, wait past the deadline, relaunch. Exactly one session is recorded with `endedAt == deadlineAt` and outcome **Completed**, the next phase is **Short break** idle (unless **Auto-start next phase** is on), and a dismissable banner reads "**Focus (25m) finished at HH:MM while you were away.**" with a **Dismiss** action. Relaunching again records nothing new.

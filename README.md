@@ -2,7 +2,7 @@
 
 Course assignment (Flutter course): a mobile Pomodoro timer. **peng-pao** (ប៉េងប៉ោះ) = tomato in Khmer.
 
-**Status:** v1 implemented, awaiting on-device verification.
+**Status:** v1.1 implemented, awaiting on-device verification.
 
 ## Targets
 
@@ -23,16 +23,25 @@ Course assignment (Flutter course): a mobile Pomodoro timer. **peng-pao** (ប�
 | 0008 | Repo `li-lay/peng-pao-app` (private), feature branch + PR, LILAY merges; LILAY builds locally |
 | 0009 | v1 scope and UX: cycle 25/5/15, long break every 4, no auto-start, cold-start restore, four tabs, stats, themes |
 | 0010 | Android build constraints from notifications 23: `compileSdk = 37`, `minSdk = 24`, desugaring, portrait only |
+| 0011 | Localisation: English + Khmer via official `gen-l10n` ARB files, `AppLanguage` setting (en/km only, no System), bundled Noto Sans Khmer fallback |
+| 0012 | Auto-start next phase: both directions (work → break and break → work), off by default, natural completions only |
+| 0013 | Settings UX: clock-style `CupertinoTimerPicker` wheel sheets for durations (1..180 min) and sessions (2..8), language and theme segments, auto-start switch |
+| 0014 | Branding: generated tomato-ring icon (`scripts/generate_icon.py` + `flutter_launcher_icons`), Khmer wordmark ប៉េងប៉ោះ, Khmer launcher label and web title |
+| 0015 | Drop the screenshot checklist and video take from the docs |
 
 ## Layout
 
 - `lib/`, `test/`, `web/`, `android/` — the Flutter app
+- `lib/l10n/` — English and Khmer ARB catalogues (`app_en.arb`, `app_km.arb`) and generated localisations
+- `assets/fonts/` — bundled Noto Sans Khmer font (OFL)
+- `assets/branding/` — generated app icon sources (`icon.png`, `icon_foreground.png`)
+- `scripts/` — `generate_icon.py`, the PIL source for the brand icon
+- `flutter_launcher_icons.yaml` — Android/web launcher icon generation config
 - `notes/00-grill.md` — all questions with defaults; round 0 answers marked
 - `notes/01-round1.md` — follow-ups from the round 0 answers (open ones still unchecked)
 - `docs/adr/` — one file per decision
 - `docs/report/outline.md` — report skeleton citing the ADRs and tests
-- `docs/demo.md` — demo script and screenshot checklist
-- `docs/screenshots/` — screenshots linked below
+- `docs/demo.md` — demo script
 
 ## Run
 
@@ -45,19 +54,3 @@ flutter analyze && flutter test
 ```
 
 **Android build note:** needs Android SDK platform 37 (`compileSdk = 37` per ADR 0010, `minSdk = 24`). Android builds are done on LILAY's machine; there is no Android SDK on the cloud box.
-
-## Screenshots
-
-Captured per the checklist in `docs/demo.md`; files live in `docs/screenshots/`. The two Android shots are captured on device.
-
-| Timer — idle | Timer — running |
-|---|---|
-| ![Timer, idle](docs/screenshots/web-timer-idle.png) | ![Timer, running](docs/screenshots/web-timer-running.png) |
-
-| Tasks | Stats | Settings |
-|---|---|---|
-| ![Tasks](docs/screenshots/web-tasks.png) | ![Stats](docs/screenshots/web-stats.png) | ![Settings](docs/screenshots/web-settings.png) |
-
-| Android — running notification | Android — phase-end notification |
-|---|---|
-| ![Running notification](docs/screenshots/android-notification-running.png) | ![Phase-end notification](docs/screenshots/android-notification-done.png) |

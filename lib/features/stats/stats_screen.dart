@@ -6,28 +6,29 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peng_pao_app/core/db/app_database.dart';
 import 'package:peng_pao_app/core/db/stats_summary.dart';
-import 'package:peng_pao_app/core/format/duration_format.dart';
 import 'package:peng_pao_app/core/providers.dart';
-import 'package:peng_pao_app/core/timer/pomodoro_phase.dart';
+import 'package:peng_pao_app/features/settings/settings_controller.dart';
 import 'package:peng_pao_app/features/stats/stats_controller.dart';
+import 'package:peng_pao_app/l10n/l10n.dart';
 
 class StatsScreen extends ConsumerWidget {
   const StatsScreen({super.key});
 
   Future<void> _clearHistory(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear history?'),
-        content: const Text('This deletes all recorded sessions.'),
+        title: Text(l10n.statsClearConfirmTitle),
+        content: Text(l10n.statsClearConfirmBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.statsCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Clear'),
+            child: Text(l10n.statsClearConfirm),
           ),
         ],
       ),
@@ -40,10 +41,11 @@ class StatsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final stats = ref.watch(statsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Stats')),
+      appBar: AppBar(title: Text(l10n.appBarStats)),
       body: stats.when(
         data: (summary) => ListView(
           padding: const EdgeInsets.all(16),
@@ -55,28 +57,29 @@ class StatsScreen extends ConsumerWidget {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: () => unawaited(_clearHistory(context, ref)),
-                child: const Text('Clear history'),
+                child: Text(l10n.statsClearHistory),
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Recent sessions',
+              l10n.statsRecentSessions,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             const _RecentSessions(),
           ],
         ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) =>
-            const Center(child: Text('Could not load stats')),
+        loading: () => Center(
+          child: Semantics(
+            label: l10n.statsLoading,
+            child: const CircularProgressIndicator(),
+          ),
+        ),
+        error: (error, stackTrace) => Center(child: Text(l10n.statsError)),
       ),
     );
   }
 }
-
-String _sessionsLabel(int count) =>
-    '$count ${count == 1 ? 'session' : 'sessions'}';
 
 class _SummaryCards extends StatelessWidget {
   const _SummaryCards({required this.summary});
@@ -85,18 +88,19 @@ class _SummaryCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final cards = [
       _SummaryCard(
-        title: 'Today',
+        title: l10n.statsToday,
         value:
-            '${_sessionsLabel(summary.todayCompleted)} · '
-            '${formatFocus(summary.todayFocus)}',
+            '${l10n.sessionsCount(summary.todayCompleted)} · '
+            '${l10n.focusDuration(summary.todayFocus)}',
       ),
       _SummaryCard(
-        title: 'Last 7 days',
+        title: l10n.statsLast7Days,
         value:
-            '${_sessionsLabel(summary.weekCompleted)} · '
-            '${formatFocus(summary.weekFocus)}',
+            '${l10n.sessionsCount(summary.weekCompleted)} · '
+            '${l10n.focusDuration(summary.weekFocus)}',
       ),
     ];
 
@@ -144,20 +148,22 @@ class _SummaryCard extends StatelessWidget {
   }
 }
 
-class _WeekChart extends StatelessWidget {
+class _WeekChart extends ConsumerWidget {
   const _WeekChart({required this.days});
 
   final List<DailyStat> days;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
     final maxCount = days.fold<int>(
       1,
       (current, stat) =>
           stat.completedSessions > current ? stat.completedSessions : current,
     );
-    final weekdayFormat = DateFormat.E();
+    final locale = ref.watch(settingsProvider).language.name;
+    final weekdayFormat = DateFormat.E(locale);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -197,7 +203,7 @@ class _WeekChart extends StatelessWidget {
                 getTooltipColor: (group) => colorScheme.inverseSurface,
                 getTooltipItem: (group, groupIndex, rod, rodIndex) =>
                     BarTooltipItem(
-                      _sessionsLabel(days[group.x].completedSessions),
+                      l10n.sessionsCount(days[group.x].completedSessions),
                       TextStyle(color: colorScheme.onInverseSurface),
                     ),
               ),
@@ -230,17 +236,19 @@ class _RecentSessions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final recent = ref.watch(recentSessionsProvider);
+    final locale = ref.watch(settingsProvider).language.name;
 
     return recent.when(
       data: (sessions) {
         if (sessions.isEmpty) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('No sessions yet'),
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(l10n.statsNoSessions),
           );
         }
-        final dateFormat = DateFormat('d MMM HH:mm');
+        final dateFormat = DateFormat('d MMM HH:mm', locale);
         return Column(
           children: [
             for (final session in sessions)
@@ -248,13 +256,16 @@ class _RecentSessions extends ConsumerWidget {
           ],
         );
       },
-      loading: () => const Center(
+      loading: () => Center(
         child: Padding(
-          padding: EdgeInsets.all(16),
-          child: CircularProgressIndicator(),
+          padding: const EdgeInsets.all(16),
+          child: Semantics(
+            label: l10n.statsLoading,
+            child: const CircularProgressIndicator(),
+          ),
         ),
       ),
-      error: (error, stackTrace) => const Text('Could not load sessions'),
+      error: (error, stackTrace) => Text(l10n.statsSessionsError),
     );
   }
 }
@@ -267,12 +278,14 @@ class _SessionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final actual = Duration(seconds: session.actualSeconds);
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(
-        '${session.phase.label} · ${formatFocus(actual)} · '
-        '${session.outcome.label}',
+        '${l10n.phaseLabel(session.phase)} · '
+        '${l10n.focusDuration(actual)} · '
+        '${l10n.outcomeLabel(session.outcome)}',
       ),
       subtitle: Text(dateFormat.format(session.endedAt)),
     );

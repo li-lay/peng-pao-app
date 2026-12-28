@@ -10,13 +10,3 @@ String formatClock(Duration d) {
   }
   return '$mm:$ss';
 }
-
-String formatFocus(Duration d) {
-  final totalMinutes = d.inMinutes.clamp(0, 1 << 30);
-  final hours = totalMinutes ~/ 60;
-  final minutes = totalMinutes % 60;
-  if (hours > 0) {
-    return minutes == 0 ? '${hours}h' : '${hours}h ${minutes}m';
-  }
-  return '${minutes}m';
-}

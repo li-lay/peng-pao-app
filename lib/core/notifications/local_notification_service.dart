@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:intl/intl.dart';
 import 'package:peng_pao_app/core/notifications/notification_service.dart';
+import 'package:peng_pao_app/core/settings/app_settings.dart';
+import 'package:peng_pao_app/core/timer/pomodoro_phase.dart';
+import 'package:peng_pao_app/l10n/generated/app_localizations.dart';
+import 'package:peng_pao_app/l10n/l10n.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -12,47 +15,50 @@ import 'package:timezone/timezone.dart' as tz;
 /// scheduled alert at the deadline. Web gets an in-tab notification at phase
 /// end only; scheduling is a no-op because the web backend cannot schedule.
 class LocalNotificationService implements NotificationService {
-  LocalNotificationService({FlutterLocalNotificationsPlugin? plugin})
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  LocalNotificationService({
+    FlutterLocalNotificationsPlugin? plugin,
+    AppLanguage language = AppLanguage.en,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _language = language;
 
   static const String runningChannelId = 'peng_pao_running';
   static const String phaseEndChannelId = 'peng_pao_phase_end';
 
-  static const AndroidNotificationChannel _runningChannel =
-      AndroidNotificationChannel(
-        runningChannelId,
-        'Running timer',
-        description: 'Ongoing countdown while a timer phase is running',
-        importance: Importance.low,
-        playSound: false,
-        enableVibration: false,
-        showBadge: false,
-      );
-
-  static const AndroidNotificationChannel _phaseEndChannel =
-      AndroidNotificationChannel(
-        phaseEndChannelId,
-        'Phase end',
-        description: 'Alert when a timer phase finishes',
-        importance: Importance.high,
-        playSound: true,
-        enableVibration: true,
-      );
-
-  static const AndroidNotificationDetails _phaseEndDetails =
-      AndroidNotificationDetails(
-        phaseEndChannelId,
-        'Phase end',
-        channelDescription: 'Alert when a timer phase finishes',
-        importance: Importance.high,
-        priority: Priority.high,
-        playSound: true,
-        enableVibration: true,
-      );
-
   final FlutterLocalNotificationsPlugin _plugin;
+  final AppLanguage _language;
 
   bool _initialized = false;
+
+  AppLocalizations get _l10n => l10nFor(_language);
+
+  AndroidNotificationChannel get _runningChannel => AndroidNotificationChannel(
+    runningChannelId,
+    _l10n.channelRunningName,
+    description: _l10n.channelRunningDescription,
+    importance: Importance.low,
+    playSound: false,
+    enableVibration: false,
+    showBadge: false,
+  );
+
+  AndroidNotificationChannel get _phaseEndChannel => AndroidNotificationChannel(
+    phaseEndChannelId,
+    _l10n.channelPhaseEndName,
+    description: _l10n.channelPhaseEndDescription,
+    importance: Importance.high,
+    playSound: true,
+    enableVibration: true,
+  );
+
+  AndroidNotificationDetails get _phaseEndDetails => AndroidNotificationDetails(
+    phaseEndChannelId,
+    _l10n.channelPhaseEndName,
+    channelDescription: _l10n.channelPhaseEndDescription,
+    importance: Importance.high,
+    priority: Priority.high,
+    playSound: true,
+    enableVibration: true,
+  );
 
   @override
   Future<void> init() async {
@@ -87,15 +93,16 @@ class LocalNotificationService implements NotificationService {
 
   @override
   Future<void> showRunning({
-    required String phaseLabel,
+    required String title,
+    required String body,
     required DateTime deadlineAt,
   }) async {
     if (kIsWeb) return;
     try {
       final details = AndroidNotificationDetails(
         runningChannelId,
-        'Running timer',
-        channelDescription: 'Ongoing countdown while a timer phase is running',
+        _l10n.channelRunningName,
+        channelDescription: _l10n.channelRunningDescription,
         importance: Importance.low,
         priority: Priority.low,
         ongoing: true,
@@ -112,8 +119,8 @@ class LocalNotificationService implements NotificationService {
       );
       await _plugin.show(
         id: NotificationIds.running,
-        title: '$phaseLabel running',
-        body: 'Ends at ${DateFormat.Hm().format(deadlineAt)}',
+        title: title,
+        body: body,
         notificationDetails: NotificationDetails(android: details),
       );
     } on Object {
@@ -133,6 +140,7 @@ class LocalNotificationService implements NotificationService {
 
   @override
   Future<void> schedulePhaseEnd({
+    required PomodoroPhase phase,
     required DateTime at,
     required String title,
     required String body,
@@ -140,13 +148,11 @@ class LocalNotificationService implements NotificationService {
     if (kIsWeb) return;
     try {
       await _plugin.zonedSchedule(
-        id: NotificationIds.phaseEnd,
+        id: NotificationIds.phaseEndFor(phase),
         title: title,
         body: body,
         scheduledDate: tz.TZDateTime.from(at, tz.local),
-        notificationDetails: const NotificationDetails(
-          android: _phaseEndDetails,
-        ),
+        notificationDetails: NotificationDetails(android: _phaseEndDetails),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       );
     } on Object {
@@ -156,17 +162,18 @@ class LocalNotificationService implements NotificationService {
 
   @override
   Future<void> showPhaseEnd({
+    required PomodoroPhase phase,
     required String title,
     required String body,
   }) async {
     try {
       await _plugin.show(
-        id: NotificationIds.phaseEnd,
+        id: NotificationIds.phaseEndFor(phase),
         title: title,
         body: body,
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           android: _phaseEndDetails,
-          web: WebNotificationDetails(),
+          web: const WebNotificationDetails(),
         ),
       );
     } on Object {
@@ -176,10 +183,12 @@ class LocalNotificationService implements NotificationService {
 
   @override
   Future<void> cancelPhaseEnd() async {
-    try {
-      await _plugin.cancel(id: NotificationIds.phaseEnd);
-    } on Object {
-      // Ignore: best-effort cleanup.
+    for (final id in NotificationIds.phaseEndIds) {
+      try {
+        await _plugin.cancel(id: id);
+      } on Object {
+        // Ignore: best-effort cleanup of whichever alert is pending.
+      }
     }
   }
 

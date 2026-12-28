@@ -20,13 +20,22 @@ class SettingsController extends Notifier<AppSettings> {
     return _update(state.copyWith(config: config));
   }
 
+  Future<void> setLanguage(AppLanguage language) {
+    return _update(state.copyWith(language: language));
+  }
+
+  Future<void> setAutoStartNextPhase(bool enabled) {
+    return _update(state.copyWith(autoStartNextPhase: enabled));
+  }
+
   Future<void> markNotificationsPrompted() {
     return _update(state.copyWith(notificationsPrompted: true));
   }
 
   Future<void> resetToDefaults() => _update(
-    AppSettings.defaults.copyWith(
-      notificationsPrompted: state.notificationsPrompted,
+    state.copyWith(
+      config: PhaseConfig.defaults,
+      themeMode: ThemeMode.system,
     ),
   );
 
