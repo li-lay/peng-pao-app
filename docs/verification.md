@@ -4,6 +4,11 @@ What was checked, where, and what is still open. The split follows ADR 0008: the
 
 Run date: 2026-12-28 (Asia/Phnom_Penh). Base commit: `91ffebc` (branch `fix/km-default-delegates`; the earlier v1.1 verification ran on `a372a95`).
 
+### Release identity pass (v1.2, branch `feat/about-and-release`)
+
+- **Cloud-box results:** `flutter analyze` → **No issues found!**; `flutter test` → **75 tests, all passed** (no app code changed in this pass); `flutter build web --release` → `✓ Built build/web`.
+- **Not run here:** no Android SDK on the cloud box, so the Gradle APK-naming hook in `android/app/build.gradle.kts` (`peng-pao-<version>-<abi>.apk` copies next to `app-<abi>-release.apk`) and `flutter build apk --release --split-per-abi` are **unverified until LILAY builds locally**.
+
 ### Changes re-verified in this pass
 
 - **Khmer is the default language** — `AppSettings` defaults `language` to `AppLanguage.km` in the constructor, in `AppSettings.defaults`, and for stored settings with a missing or unrecognised language; an explicit stored `en` stays English and `resetToDefaults` keeps the current language. `LocalNotificationService` also defaults to `AppLanguage.km`.
