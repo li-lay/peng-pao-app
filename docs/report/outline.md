@@ -155,10 +155,10 @@ Existing pending-config behaviour is unchanged: editing durations while a phase 
 
 ### 3.7 Branding — ADR 0014
 
-- `scripts/generate_icon.py` (Pillow, 4× supersampling, LANCZOS downsample) draws the brand mark: tomato-red `#E2452F` disc on `#121214`, white timer ring with a 60° gap at the top, small green leaf. Writes `assets/branding/icon.png` (1024², full-bleed legacy) and `assets/branding/icon_foreground.png` (1024² transparent adaptive foreground, mark at ~60% of canvas inside the safe zone).
-- `flutter_launcher_icons` 0.14.4 (dev dependency) configured in `flutter_launcher_icons.yaml`: Android mipmaps + adaptive icon (background `#121214`, foreground `icon_foreground.png`, `minSdk 24`), web icons and favicon. Generated artifacts are committed; the script is the source.
+- `scripts/generate_icon.py` (Pillow, 4× supersampling, LANCZOS downsample) draws the brand mark: tomato-red `#E2452F` disc on the pure black background `#000000`, white timer ring with a 60° gap at the top, small green leaf. Writes `assets/branding/icon.png` (1024², full-bleed legacy) and `assets/branding/icon_foreground.png` (1024² transparent adaptive foreground, mark at ~60% of canvas inside the safe zone).
+- `flutter_launcher_icons` 0.14.4 (dev dependency) configured in `flutter_launcher_icons.yaml`: Android mipmaps + adaptive icon (background `#000000`, foreground `icon_foreground.png`, `minSdk 24`), web icons and favicon. Generated artifacts are committed; the script is the source.
 - Android launcher label: `values/strings.xml` → `Peng Pao`, `values-km/strings.xml` → `ប៉េងប៉ោះ`; manifest uses `android:label="@string/app_name"`.
-- Web: `<title>` and `apple-mobile-web-app-title` → `ប៉េងប៉ោះ · Peng Pao`; `manifest.json` `name`/`short_name` → `ប៉េងប៉ោះ`; `#121214` theme colours kept.
+- Web: `<title>` and `apple-mobile-web-app-title` → `ប៉េងប៉ោះ · Peng Pao`; `manifest.json` `name`/`short_name` → `ប៉េងប៉ោះ`; `#000000` theme colours kept (pure black background).
 - In-app wordmark: `TimerScreen` header shows `ប៉េងប៉ោះ` (titleLarge, bold) with a small `Peng Pao` line under it, from the l10n keys, wrapped in a `FittedBox` so it holds at 320px and 1.5 text scale.
 
 ## 4. Decisions summary (ADR 0001–0015)

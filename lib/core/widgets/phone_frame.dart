@@ -22,7 +22,7 @@ class PhoneFrame extends StatelessWidget {
     );
 
     return ColoredBox(
-      color: const Color(0xFF0E0E10),
+      color: const Color(0xFF000000),
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
