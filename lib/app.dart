@@ -4,6 +4,7 @@ import 'package:peng_pao_app/core/theme/app_theme.dart';
 import 'package:peng_pao_app/core/widgets/phone_frame.dart';
 import 'package:peng_pao_app/features/home/home_shell.dart';
 import 'package:peng_pao_app/features/settings/settings_controller.dart';
+import 'package:peng_pao_app/l10n/delegates.dart';
 import 'package:peng_pao_app/l10n/generated/app_localizations.dart';
 import 'package:peng_pao_app/l10n/l10n.dart';
 
@@ -18,7 +19,11 @@ class PengPaoApp extends ConsumerWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: settings.themeMode,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+        ...kmFallbackLocalizationsDelegates,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       locale: Locale(settings.language.name),
       home: const PhoneFrame(child: HomeShell()),

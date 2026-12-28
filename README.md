@@ -9,7 +9,7 @@ A Flutter Pomodoro timer for Android and web. **peng-pao** (ប៉េងប៉�
 - Ongoing chronometer notification during a session, plus a phase-end alert
 - Tasks and per-session history
 - Stats with a 7-day sessions chart
-- English and Khmer
+- English / Khmer, Khmer default
 - Optional auto-start for the next phase (both directions, off by default)
 - Wheel-picker settings, plus minimal black/white light and dark themes
 

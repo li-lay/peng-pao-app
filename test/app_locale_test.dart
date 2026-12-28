@@ -51,7 +51,7 @@ class _NoopNotifications implements NotificationService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('switching language in Settings re-localises the app', (
+  testWidgets('boots in Khmer and switching to English re-localises the app', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -75,24 +75,26 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(container.read(settingsProvider).language, AppLanguage.en);
-    expect(find.text('Timer'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(container.read(settingsProvider).language, AppLanguage.km);
+    expect(find.text('កំណត់ម៉ោង'), findsOneWidget);
+    expect(find.text('ការកំណត់'), findsWidgets);
+    expect(find.text('Timer'), findsNothing);
+    expect(find.text('Settings'), findsNothing);
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(
       app.onGenerateTitle!(tester.element(find.byType(HomeShell))),
       'ប៉េងប៉ោះ · Peng Pao',
     );
 
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ខ្មែរ'));
+    await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
 
-    expect(container.read(settingsProvider).language, AppLanguage.km);
-    expect(find.text('កំណត់ម៉ោង'), findsOneWidget);
-    expect(find.text('ការកំណត់'), findsWidgets);
-    expect(find.text('Timer'), findsNothing);
+    expect(container.read(settingsProvider).language, AppLanguage.en);
+    expect(find.text('Timer'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('កំណត់ម៉ោង'), findsNothing);
     expect(
       app.onGenerateTitle!(tester.element(find.byType(HomeShell))),
       'ប៉េងប៉ោះ · Peng Pao',

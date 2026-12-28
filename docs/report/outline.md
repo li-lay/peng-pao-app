@@ -39,7 +39,7 @@
   - History: every finished phase recorded; stats screen shows today + last 7 days completed counts, focus minutes, a 7-day bar chart and recent sessions (ADR 0009).
 - Stretch taken: statistics screen only (A6 default, ADR 0009).
 - v1.1 additions requested by LILAY:
-  - **Localisation**: English + Khmer, exactly those two languages (no "System" option), every user-facing string localised, persistent language setting (ADR 0011).
+  - **Localisation**: English + Khmer, Khmer default, exactly those two languages (no "System" option), every user-facing string localised, persistent language setting (ADR 0011).
   - **Auto-start next phase**: optional setting, off by default, both directions, triggering only on natural phase completion (ADR 0012).
   - **Settings UX**: clock-style wheel pickers for durations and sessions, language and theme segments, auto-start switch, Reset to defaults (ADR 0013).
   - **Branding**: generated app icon, Khmer wordmark ប៉េងប៉ោះ, Khmer Android launcher label, Khmer web title/manifest (ADR 0014).
@@ -115,7 +115,7 @@ States: `TimerStatus.idle | running | paused`; phases: `PomodoroPhase.work | sho
 ### 3.3 Data model
 
 `shared_preferences` (ADR 0003, 0009, 0011, 0012):
-- `AppSettings` JSON — `config` (`PhaseConfig`: `workMinutes`, `shortBreakMinutes`, `longBreakMinutes`, `sessionsBeforeLongBreak`), `themeMode` (system/light/dark), `notificationsPrompted`, `language` (`en`/`km`, default `en`), `autoStartNextPhase` (bool, default `false`). Corrupt JSON falls back to defaults; an unknown/missing `language` falls back to `en`, a corrupt/missing `autoStartNextPhase` falls back to `false` while other fields are kept.
+- `AppSettings` JSON — `config` (`PhaseConfig`: `workMinutes`, `shortBreakMinutes`, `longBreakMinutes`, `sessionsBeforeLongBreak`), `themeMode` (system/light/dark), `notificationsPrompted`, `language` (`en`/`km`, default `km`), `autoStartNextPhase` (bool, default `false`). Corrupt JSON falls back to defaults; an unknown/missing `language` falls back to `km` (an explicit stored `en` stays English), a corrupt/missing `autoStartNextPhase` falls back to `false` while other fields are kept.
 - Active-session snapshot — `TimerState` JSON (`phase`, `status`, `remaining`, `phaseLength`, `startedAt`, `deadlineAt`, `completedWorkSessions`). Corrupt or inconsistent snapshots load as `null` (idle).
 
 `drift` schema v1, database `peng_pao` (ADR 0003, 0009):
@@ -127,7 +127,8 @@ States: `TimerStatus.idle | running | paused`; phases: `PomodoroPhase.work | sho
 
 - Official `flutter_localizations` + `gen-l10n`; `l10n.yaml` points `arb-dir: lib/l10n`, template `app_en.arb`, output `lib/l10n/generated/` (generated files committed). Adding a language later = one ARB file + one enum value.
 - `lib/l10n/app_en.arb` and `lib/l10n/app_km.arb` hold every user-facing string (tabs, timer controls, tasks, stats, settings, wheel-sheet Cancel/Done, rationale dialog, notifications, accessibility/semantics labels, tooltips) with real Khmer translations. ICU plural for `sessionsCount` (`1 session` / `N sessions`) and select for `notificationNextPhase`.
-- `AppLanguage { en, km }` lives in `AppSettings.language` (default `en`), persisted by `SettingsRepository`, switched from Settings. `MaterialApp.locale = Locale(settings.language.name)` with `supportedLocales` exactly en + km — explicit, no system-locale following.
+- `AppLanguage { en, km }` lives in `AppSettings.language` (default `km`), persisted by `SettingsRepository`, switched from Settings. `MaterialApp.locale = Locale(settings.language.name)` with `supportedLocales` exactly en + km — explicit, no system-locale following. Fresh installs and stored settings without a recognised language start in Khmer; an explicit stored `en` stays English, and `resetToDefaults` keeps the current language.
+- `PengPaoApp` wires `localizationsDelegates` as `[AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates, ...kmFallbackLocalizationsDelegates]`. `lib/l10n/delegates.dart` appends three fallback wrappers for Material, Cupertino and Widgets localisations **after** the SDK globals so real translations win where the installed Flutter has them. Each wrapper reports `isSupported` true for every locale and loads the SDK's global delegate for the exact locale when that delegate supports it, otherwise English (`const Locale('en')`), with `shouldReload` false. This removes the "locale km is not supported by all of its localization delegates" warning and guarantees the Khmer UI even if the installed Flutter lacks the global km translation.
 - `lib/l10n/l10n.dart` provides `context.l10n` for widgets, `l10nFor(AppLanguage)` for controller-composed notification text, and extensions `phaseLabel` / `outcomeLabel` / `focusDuration`. The engine's `PomodoroPhaseLabel` / `SessionOutcomeLabel` getters were removed; the engine stays Flutter-free (ADR 0004, 0011).
 - Switching language rebuilds the whole UI immediately (including the current tab, cycle chip and dialogs) with no restart; notifications use the same `AppLanguage` when composed.
 - `assets/fonts/NotoSansKhmer.ttf` (variable Noto Sans Khmer, OFL) is bundled and set as `fontFamilyFallback: ['NotoSansKhmer']` in both the light and dark themes. On web CanvasKit does not use system fonts, so this is what makes Khmer render (verified present in `build/web`).
@@ -175,7 +176,7 @@ Existing pending-config behaviour is unchanged: editing durations while a phase 
 | 0008 | Repo `li-lay/peng-pao-app` (private), `peng_pao_app` / `dev.lilay`, feature branch + PR, LILAY merges and builds | `0008-repo-naming-and-build-ownership.md` |
 | 0009 | v1 scope and UX: cycle 25/5/15, long break every 4, clamps 1..180 / 2..8, no auto-start, cold-start restore + "while you were away" summary, four tabs, stats, themes | `0009-v1-scope-and-ux.md` |
 | 0010 | Android build constraints from notifications 23: `compileSdk = 37`, `minSdk = 24`, desugaring, multidex, permissions/receivers, portrait only, `material_ui` imports | `0010-android-build-constraints.md` |
-| 0011 | Localisation: English + Khmer, official `gen-l10n` ARB, `AppLanguage` setting (en/km only), bundled Noto Sans Khmer fallback; engine labels removed | `0011-localisation-en-km.md` |
+| 0011 | Localisation: English + Khmer, Khmer default, official `gen-l10n` ARB, `AppLanguage` setting (en/km only), km-proof fallback localization delegates, bundled Noto Sans Khmer fallback; engine labels removed | `0011-localisation-en-km.md` |
 | 0012 | Auto-start next phase: both directions, off by default, natural completions only; controller concern, engine unchanged | `0012-auto-start-next-phase.md` |
 | 0013 | Settings UX: `CupertinoTimerPicker` wheel sheets for durations (1..180 min) and sessions (2..8), language/theme segments, auto-start switch, Reset to defaults | `0013-settings-ux-wheel-picker.md` |
 | 0014 | Branding: `scripts/generate_icon.py` + `flutter_launcher_icons`, Khmer wordmark, Khmer launcher label (`values-km`), Khmer web title/manifest | `0014-branding-icon-and-wordmark.md` |
@@ -183,7 +184,7 @@ Existing pending-config behaviour is unchanged: editing durations while a phase 
 
 ## 5. Testing
 
-70 tests, all passing (`flutter test`), across 9 test files. No golden or integration tests (ADR 0001).
+75 tests, all passing (`flutter test`), across 11 test files. No golden or integration tests (ADR 0001).
 
 ### 5.1 Timer engine — `test/core/timer/pomodoro_engine_test.dart` (20)
 
@@ -234,15 +235,15 @@ Existing pending-config behaviour is unchanged: editing durations while a phase 
 `settings_repository_test.dart` (9):
 - `load returns defaults when nothing is stored`
 - `save then load round-trips every field`
-- `language defaults to en and round-trips km`
-- `corrupt language value falls back to en`
-- `legacy payload without a language key loads en and keeps other fields`
+- `language defaults to km and round-trips en`
+- `corrupt language value falls back to km`
+- `legacy payload without a language key loads km and keeps other fields`
 - `autoStartNextPhase defaults to false and round-trips true`
 - `legacy payload without autoStartNextPhase loads false`
 - `corrupt autoStartNextPhase value falls back to false`
 - `corrupt stored JSON falls back to defaults`
 
-### 5.4 Timer controller — `test/features/timer/timer_controller_test.dart` (14)
+### 5.4 Timer controller — `test/features/timer/timer_controller_test.dart` (16)
 
 - `overdue pause completes naturally without a duplicate alert or chime`
 - `overdue skip completes naturally instead of skipping`
@@ -254,17 +255,21 @@ Existing pending-config behaviour is unchanged: editing durations while a phase 
 - `auto-start on: natural work completion starts the short break and records once`
 - `auto-start off: natural work completion stays idle in the short break`
 - `auto-start on: skip stays idle and never auto-starts`
+- `auto-start on: finishEarly stays idle and never auto-starts`
+- `auto-start chain schedules work-end and break-end alerts under distinct ids`
 - `auto-start on: natural break completion starts the next work phase`
 - `auto-start on: ticker-driven natural completion starts the next phase`
 - `auto-start on: user action during a natural completion awaits is not clobbered`
 - `starting a new phase during completion awaits is not clobbered`
 
-### 5.5 Localisation helpers — `test/l10n/l10n_test.dart` (4)
+### 5.5 Localisation helpers and delegates — `test/l10n/l10n_test.dart` (4), `test/l10n/delegates_test.dart` (2)
 
 - `focusDuration renders minutes, mixed hours and exact hours`
 - `phaseLabel and outcomeLabel render in both locales`
 - `sessionsCount handles singular and plural`
 - `notificationNextPhase selects on the phase name`
+- `fallback delegates support km and load non-null values for km and en`
+- `fallback delegates load an English fallback for an unsupported locale`
 
 ### 5.6 Widget tests (11)
 
@@ -290,13 +295,13 @@ No widget/golden tests for the Tasks and Stats screens, no integration test on a
 ## 6. Demo
 
 - Script only: `docs/demo.md`. The screenshot checklist and image assets were dropped (ADR 0015).
-- Sequence: launch (Khmer wordmark) → add and select a task → start focus → background the app → see the ticking chronometer notification on Android → phase ends with notification + chime → next phase idle by default (or auto-started if the switch is on) → task deletion keeps history → stats update → Settings tour (Language segments English/ខ្មែរ, Theme System/Light/Dark, Auto-start switch, wheel-picker duration/session sheets, Reset to defaults) → clear history → cold-start/away banner.
+- Sequence: launch (Khmer default, Khmer wordmark) → add and select a task → start focus → background the app → see the ticking chronometer notification on Android → phase ends with notification + chime → next phase idle by default (or auto-started if the switch is on) → task deletion keeps history → stats update → Settings tour (Language segments English/ខ្មែរ with Khmer default, Theme System/Light/Dark, Auto-start switch, wheel-picker duration/session sheets, Reset to defaults) → clear history → cold-start/away banner.
 
 ## 7. Limitations
 
 - **Web cannot notify a closed tab** — no running notification and no scheduling in browsers; only an in-tab notification + chime while the tab is open, with permission asked from the user gesture that starts the session (ADR 0005, 0009). A backgrounded web tab recomputes from the deadline when focused, so the clock stays right.
 - **Auto-start is opt-in and natural-only** — off by default; when on it only chains natural completions (deadline reached), never `skip`/`finishEarly`; the setting applies to both directions including long breaks (ADR 0012).
-- **Localisation is en + km only** — no system-locale following and no other languages; adding one means an ARB file + enum value (ADR 0011). Khmer rendering depends on the bundled `NotoSansKhmer` fallback (CanvasKit does not use system fonts); new UI strings must go through ARB and `flutter gen-l10n`.
+- **Localisation is en + km only** — no system-locale following and no other languages; adding one means an ARB file + enum value (ADR 0011). Khmer is the default language; `lib/l10n/delegates.dart` fallback delegates keep `km` warning-free and fall back to English SDK strings when the installed Flutter lacks the global km translation. Khmer rendering depends on the bundled `NotoSansKhmer` fallback (CanvasKit does not use system fonts); new UI strings must go through ARB and `flutter gen-l10n`.
 - **Clock tampering is out of scope** — changing the device clock shifts the remaining time (ADR 0002, B5).
 - **Android-only notifications** — ongoing chronometer and scheduled end alert are Android only; no iOS or desktop target at all; Android builds are verified only on LILAY's machine and need SDK platform 37 (ADR 0008, 0010).
 - **Silent degradation** — denying notification permission leaves the timer and UI working, without alerts.

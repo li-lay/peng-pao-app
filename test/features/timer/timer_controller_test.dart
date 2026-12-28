@@ -290,6 +290,9 @@ void main() {
   test('running notification title and body are localised in English', () async {
     final h = await harness(
       snapshot: _runningSnapshot(untilDeadline: const Duration(minutes: 20)),
+      initialPrefs: const {
+        SettingsRepository.storageKey: '{"language":"en"}',
+      },
     );
     await h.container.read(timerControllerProvider.notifier).resume();
     // resume() keeps the phase running and refreshes the ongoing notification.
