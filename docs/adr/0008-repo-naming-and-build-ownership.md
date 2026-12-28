@@ -7,7 +7,7 @@ The project had a working name (pomodoro-timer). LILAY chose a Khmer pun instead
 **peng-pao** (ប៉េងប៉ោះ) = tomato.
 
 ## Decision
-- GitHub repo **`li-lay/peng-pao-app`**, private. Local work dir `~/work/peng-pao-app`.
+- GitHub repo **`li-lay/peng-pao-app`**, public since 2026-12-28 (at LILAY's request). Local work dir `~/work/peng-pao-app`.
 - Dart package name `peng_pao_app`; org `dev.lilay` (applicationId
   `dev.lilay.peng_pao_app`) unless LILAY overrides it.
 - Branch model: `main` + one feature branch per task + PR; **only LILAY merges**.

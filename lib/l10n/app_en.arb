@@ -87,13 +87,17 @@
   "settingsLanguageEnglish": "English",
   "settingsLanguageKhmer": "ខ្មែរ",
   "settingsAutoStart": "Auto-start next phase",
-  "settingsAbout": "About",
+  "settingsAbout": "About me",
   "@settingsAbout": {
-    "description": "Settings row label that opens the About dialog"
+    "description": "Settings row label that opens the About me dialog"
   },
-  "aboutTitle": "About",
+  "settingsSourceCode": "Source code",
+  "@settingsSourceCode": {
+    "description": "Settings row label that opens the app source repository"
+  },
+  "aboutTitle": "About me",
   "@aboutTitle": {
-    "description": "Heading at the top of the About dialog"
+    "description": "Heading at the top of the About me dialog"
   },
   "aboutDeveloper": "LILAY",
   "@aboutDeveloper": {
@@ -125,11 +129,11 @@
   },
   "aboutLogoLabel": "Peng Pao app logo",
   "@aboutLogoLabel": {
-    "description": "Accessibility label for the app logo in the About dialog"
+    "description": "Accessibility label for the app logo at the bottom of the Settings screen"
   },
   "aboutClose": "Close",
   "@aboutClose": {
-    "description": "Button that dismisses the About dialog"
+    "description": "Button that dismisses the About me dialog"
   },
   "minutesValue": "{minutes} min",
   "@minutesValue": {

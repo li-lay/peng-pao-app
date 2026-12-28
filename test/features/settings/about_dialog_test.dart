@@ -55,27 +55,26 @@ Future<List<Uri>> _pumpDialog(
 }
 
 void main() {
-  testWidgets('shows the version line from the overridden provider', (
+  testWidgets('shows the About me heading and developer, no logo or version', (
     tester,
   ) async {
     await _pumpDialog(tester);
 
-    expect(find.text('Peng Pao - 1.2.0'), findsOneWidget);
+    expect(find.text('About me'), findsOneWidget);
     expect(find.text('LILAY'), findsOneWidget);
-    expect(find.text('About'), findsOneWidget);
+    expect(find.textContaining('Peng Pao - '), findsNothing);
+    expect(find.byType(Image), findsNothing);
   });
 
-  testWidgets('shows the bundled app logo asset with a semantics label', (
-    tester,
-  ) async {
+  testWidgets('shows the three developer link tiles', (tester) async {
     await _pumpDialog(tester);
 
-    final image = tester.widget<Image>(find.byType(Image));
-    final provider = image.image as AssetImage;
-    expect(provider.assetName, 'assets/branding/icon.png');
-    expect(image.width, 96);
-    expect(image.height, 96);
-    expect(image.semanticLabel, 'Peng Pao app logo');
+    expect(find.text('GitHub'), findsOneWidget);
+    expect(find.text('li-lay'), findsOneWidget);
+    expect(find.text('Telegram'), findsOneWidget);
+    expect(find.text('@ImLiLay'), findsOneWidget);
+    expect(find.text('Website'), findsOneWidget);
+    expect(find.text('lilay.dev'), findsOneWidget);
   });
 
   testWidgets('each link opens the exact URI through the provider', (
@@ -115,11 +114,11 @@ void main() {
   testWidgets('renders Khmer labels', (tester) async {
     await _pumpDialog(tester, locale: const Locale('km'));
 
-    expect(find.text('អំពី'), findsOneWidget);
+    expect(find.text('អំពីខ្ញុំ'), findsOneWidget);
     expect(find.text('LILAY'), findsOneWidget);
     expect(find.text('គេហទំព័រ'), findsOneWidget);
     expect(find.text('បិទ'), findsOneWidget);
-    expect(find.text('Peng Pao - 1.2.0'), findsOneWidget);
+    expect(find.textContaining('Peng Pao - '), findsNothing);
   });
 
   testWidgets('fits 320px at 1.5 text scale in English and Khmer', (

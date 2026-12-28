@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peng_pao_app/core/settings/app_settings.dart';
 import 'package:peng_pao_app/core/timer/phase_config.dart';
+import 'package:peng_pao_app/features/settings/about_providers.dart';
 import 'package:peng_pao_app/features/settings/settings_controller.dart';
 import 'package:peng_pao_app/features/settings/widgets/about_dialog.dart';
 import 'package:peng_pao_app/features/settings/widgets/duration_picker_sheet.dart';
@@ -55,7 +56,15 @@ class SettingsScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final config = settings.config;
     final controller = ref.read(settingsProvider.notifier);
-    final titleStyle = Theme.of(context).textTheme.titleMedium;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final titleStyle = theme.textTheme.titleMedium;
+    final version = ref.watch(appVersionProvider).when(
+      data: (value) => value,
+      loading: () => null,
+      error: (_, _) => null,
+    );
+    final openLink = ref.watch(linkOpenerProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -168,14 +177,6 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => unawaited(controller.resetToDefaults()),
-                child: Text(l10n.settingsReset),
-              ),
-            ),
             const SizedBox(height: 8),
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -184,6 +185,46 @@ class SettingsScreen extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => unawaited(showAboutAppDialog(context)),
             ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.code),
+              title: Text(l10n.settingsSourceCode),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: () => unawaited(
+                openLink(Uri.parse('https://github.com/li-lay/peng-pao-app')),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => unawaited(controller.resetToDefaults()),
+                child: Text(
+                  l10n.settingsReset,
+                  style: TextStyle(color: colorScheme.error),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Center(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Image.asset(
+                  'assets/branding/icon.png',
+                  width: 88,
+                  height: 88,
+                  fit: BoxFit.cover,
+                  semanticLabel: l10n.aboutLogoLabel,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (version != null)
+              Text(
+                '${l10n.brandSubtitle} - $version',
+                style: theme.textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
           ],
         ),
       ),

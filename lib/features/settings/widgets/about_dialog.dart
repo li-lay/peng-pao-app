@@ -5,9 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:peng_pao_app/features/settings/about_providers.dart';
 import 'package:peng_pao_app/l10n/l10n.dart';
 
-const String _logoAsset = 'assets/branding/icon.png';
-
-/// Shows the About dialog with the developer links, app logo and version.
+/// Shows the About me dialog with the developer links.
 Future<void> showAboutAppDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
@@ -22,11 +20,6 @@ class AboutAppDialog extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final version = ref.watch(appVersionProvider).when(
-      data: (value) => value,
-      loading: () => null,
-      error: (_, _) => null,
-    );
     final openLink = ref.watch(linkOpenerProvider);
 
     void launch(String url) => unawaited(openLink(Uri.parse(url)));
@@ -71,26 +64,6 @@ class AboutAppDialog extends ConsumerWidget {
                 handle: l10n.aboutWebsiteHandle,
                 onTap: () => launch('https://lilay.dev'),
               ),
-              const SizedBox(height: 16),
-              Center(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(22),
-                  child: Image.asset(
-                    _logoAsset,
-                    width: 96,
-                    height: 96,
-                    fit: BoxFit.cover,
-                    semanticLabel: l10n.aboutLogoLabel,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (version != null)
-                Text(
-                  '${l10n.brandSubtitle} - $version',
-                  style: theme.textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerRight,

@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peng_pao_app/core/providers.dart';
@@ -13,11 +14,18 @@ import 'package:peng_pao_app/features/settings/widgets/about_dialog.dart';
 import 'package:peng_pao_app/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<ProviderContainer> _container({Map<String, Object> initial = const {}}) async {
+Future<ProviderContainer> _container({
+  Map<String, Object> initial = const {},
+  List<Override> overrides = const [],
+}) async {
   SharedPreferences.setMockInitialValues(initial);
   final prefs = await SharedPreferences.getInstance();
   final container = ProviderContainer(
-    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      appVersionProvider.overrideWith((ref) async => '1.2.0'),
+      ...overrides,
+    ],
   );
   addTearDown(container.dispose);
   return container;
@@ -202,32 +210,85 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('About row opens the About dialog with the version line', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final container = ProviderContainer(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-        appVersionProvider.overrideWith((ref) async => '1.2.0'),
-        linkOpenerProvider.overrideWithValue((uri) async => true),
-      ],
-    );
-    addTearDown(container.dispose);
+  testWidgets('About me row opens the About me dialog', (tester) async {
+    final container = await _container();
     await _pumpSettings(tester, container);
 
     await tester.scrollUntilVisible(
-      find.text('About'),
+      find.text('About me'),
       100,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('About'));
+    await tester.tap(find.text('About me'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AboutAppDialog), findsOneWidget);
+    expect(find.text('LILAY'), findsOneWidget);
+  });
+
+  testWidgets('Source code row opens the repository link', (tester) async {
+    final opened = <Uri>[];
+    final container = await _container(
+      overrides: [
+        linkOpenerProvider.overrideWithValue((uri) async {
+          opened.add(uri);
+          return true;
+        }),
+      ],
+    );
+    await _pumpSettings(tester, container);
+
+    await tester.scrollUntilVisible(
+      find.text('Source code'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Source code'));
+    await tester.pumpAndSettle();
+
+    expect(opened, [Uri.parse('https://github.com/li-lay/peng-pao-app')]);
+  });
+
+  testWidgets('Reset to defaults text uses the theme error colour', (
+    tester,
+  ) async {
+    final container = await _container();
+    await _pumpSettings(tester, container);
+
+    await tester.scrollUntilVisible(
+      find.text('Reset to defaults'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    final resetText = tester.widget<Text>(find.text('Reset to defaults'));
+    final context = tester.element(find.text('Reset to defaults'));
+    expect(resetText.style?.color, Theme.of(context).colorScheme.error);
+  });
+
+  testWidgets('logo and version render at the bottom of settings', (
+    tester,
+  ) async {
+    final container = await _container();
+    await _pumpSettings(tester, container);
+
+    await tester.scrollUntilVisible(
+      find.text('Peng Pao - 1.2.0'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
     expect(find.text('Peng Pao - 1.2.0'), findsOneWidget);
+    final image = tester.widget<Image>(find.byType(Image));
+    final provider = image.image as AssetImage;
+    expect(provider.assetName, 'assets/branding/icon.png');
+    expect(image.width, 88);
+    expect(image.height, 88);
+    expect(image.semanticLabel, 'Peng Pao app logo');
   });
 
   testWidgets('Khmer settings fit 320px at 1.5 text scale with duration sheet', (

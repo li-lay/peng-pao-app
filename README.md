@@ -12,7 +12,7 @@ A Flutter Pomodoro timer for Android and web. **peng-pao** (ប៉េងប៉�
 - English / Khmer, Khmer default
 - Optional auto-start for the next phase (both directions, off by default)
 - Wheel-picker settings, plus minimal black/white light and dark themes
-- About dialog in Settings with the developer's links, app logo and version
+- About me dialog in Settings with the developer's links, a Source code link to the public repo, and the app logo and version at the bottom of Settings
 
 ## Requirements
 
@@ -31,7 +31,7 @@ flutter analyze && flutter test
 
 ## Author
 
-LILAY — [lilay.dev](https://lilay.dev) · [github.com/li-lay](https://github.com/li-lay) · Telegram [@ImLiLay](https://t.me/ImLiLay)
+LILAY — [lilay.dev](https://lilay.dev) · [github.com/li-lay](https://github.com/li-lay) · [github.com/li-lay/peng-pao-app](https://github.com/li-lay/peng-pao-app) · Telegram [@ImLiLay](https://t.me/ImLiLay)
 
 ## Release build
 

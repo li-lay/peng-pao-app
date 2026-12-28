@@ -509,16 +509,22 @@ abstract class AppLocalizations {
   /// **'Auto-start next phase'**
   String get settingsAutoStart;
 
-  /// Settings row label that opens the About dialog
+  /// Settings row label that opens the About me dialog
   ///
   /// In en, this message translates to:
-  /// **'About'**
+  /// **'About me'**
   String get settingsAbout;
 
-  /// Heading at the top of the About dialog
+  /// Settings row label that opens the app source repository
   ///
   /// In en, this message translates to:
-  /// **'About'**
+  /// **'Source code'**
+  String get settingsSourceCode;
+
+  /// Heading at the top of the About me dialog
+  ///
+  /// In en, this message translates to:
+  /// **'About me'**
   String get aboutTitle;
 
   /// Developer name shown in the About dialog
@@ -563,13 +569,13 @@ abstract class AppLocalizations {
   /// **'lilay.dev'**
   String get aboutWebsiteHandle;
 
-  /// Accessibility label for the app logo in the About dialog
+  /// Accessibility label for the app logo at the bottom of the Settings screen
   ///
   /// In en, this message translates to:
   /// **'Peng Pao app logo'**
   String get aboutLogoLabel;
 
-  /// Button that dismisses the About dialog
+  /// Button that dismisses the About me dialog
   ///
   /// In en, this message translates to:
   /// **'Close'**
