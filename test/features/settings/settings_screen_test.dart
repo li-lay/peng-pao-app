@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peng_pao_app/core/providers.dart';
 import 'package:peng_pao_app/core/settings/app_settings.dart';
+import 'package:peng_pao_app/core/settings/settings_repository.dart';
 import 'package:peng_pao_app/core/timer/phase_config.dart';
 import 'package:peng_pao_app/features/settings/settings_controller.dart';
 import 'package:peng_pao_app/features/settings/settings_screen.dart';
@@ -71,8 +72,13 @@ void main() {
   testWidgets('language segments and auto-start switch update settings', (
     tester,
   ) async {
-    final container = await _container();
+    final container = await _container(
+      initial: const {
+        SettingsRepository.storageKey: '{"language":"en"}',
+      },
+    );
     await _pumpSettings(tester, container);
+    expect(container.read(settingsProvider).language, AppLanguage.en);
 
     await tester.tap(find.text('ខ្មែរ'));
     await tester.pumpAndSettle();

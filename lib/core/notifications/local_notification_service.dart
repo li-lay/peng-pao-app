@@ -17,7 +17,7 @@ import 'package:timezone/timezone.dart' as tz;
 class LocalNotificationService implements NotificationService {
   LocalNotificationService({
     FlutterLocalNotificationsPlugin? plugin,
-    AppLanguage language = AppLanguage.en,
+    AppLanguage language = AppLanguage.km,
   }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
        _language = language;
 

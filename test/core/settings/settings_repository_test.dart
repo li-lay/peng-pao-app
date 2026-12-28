@@ -12,7 +12,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final repo = SettingsRepository(await SharedPreferences.getInstance());
     expect(repo.load(), AppSettings.defaults);
-    expect(repo.load().language, AppLanguage.en);
+    expect(repo.load().language, AppLanguage.km);
   });
 
   test('save then load round-trips every field', () async {
@@ -34,27 +34,27 @@ void main() {
     expect(repo.load(), s);
   });
 
-  test('language defaults to en and round-trips km', () async {
+  test('language defaults to km and round-trips en', () async {
     SharedPreferences.setMockInitialValues({});
     final repo = SettingsRepository(await SharedPreferences.getInstance());
-    expect(repo.load().language, AppLanguage.en);
-
-    await repo.save(AppSettings.defaults.copyWith(language: AppLanguage.km));
     expect(repo.load().language, AppLanguage.km);
+
+    await repo.save(AppSettings.defaults.copyWith(language: AppLanguage.en));
+    expect(repo.load().language, AppLanguage.en);
   });
 
-  test('corrupt language value falls back to en', () async {
+  test('corrupt language value falls back to km', () async {
     SharedPreferences.setMockInitialValues({
       SettingsRepository.storageKey:
           '{"language":"fr","themeMode":"dark"}',
     });
     final repo = SettingsRepository(await SharedPreferences.getInstance());
     final loaded = repo.load();
-    expect(loaded.language, AppLanguage.en);
+    expect(loaded.language, AppLanguage.km);
     expect(loaded.themeMode, ThemeMode.dark);
   });
 
-  test('legacy payload without a language key loads en and keeps other fields', () async {
+  test('legacy payload without a language key loads km and keeps other fields', () async {
     SharedPreferences.setMockInitialValues({
       SettingsRepository.storageKey:
           '{"themeMode":"light","notificationsPrompted":true,'
@@ -63,7 +63,7 @@ void main() {
     });
     final repo = SettingsRepository(await SharedPreferences.getInstance());
     final loaded = repo.load();
-    expect(loaded.language, AppLanguage.en);
+    expect(loaded.language, AppLanguage.km);
     expect(loaded.themeMode, ThemeMode.light);
     expect(loaded.notificationsPrompted, isTrue);
     expect(loaded.config.workMinutes, 30);

@@ -8,7 +8,7 @@ class AppSettings {
     required this.config,
     required this.themeMode,
     required this.notificationsPrompted,
-    this.language = AppLanguage.en,
+    this.language = AppLanguage.km,
     this.autoStartNextPhase = false,
   });
 
@@ -20,7 +20,7 @@ class AppSettings {
       notificationsPrompted: json['notificationsPrompted'] is bool
           ? json['notificationsPrompted'] as bool
           : false,
-      language: _languageFromName(json['language']) ?? AppLanguage.en,
+      language: _languageFromName(json['language']) ?? AppLanguage.km,
       autoStartNextPhase: json['autoStartNextPhase'] is bool
           ? json['autoStartNextPhase'] as bool
           : false,
@@ -31,6 +31,7 @@ class AppSettings {
     config: PhaseConfig.defaults,
     themeMode: ThemeMode.system,
     notificationsPrompted: false,
+    language: AppLanguage.km,
   );
 
   final PhaseConfig config;
